@@ -1,0 +1,186 @@
+---
+title: Sync models from Google Drive
+sidebarTitle: Google Drive
+description: Keep Speckle models up to date with model files in Google Drive, including shared drives, without uploading them again.
+---
+
+import { BetaAccessLink } from '/snippets/components/BetaAccess.jsx'
+
+<Badge>Beta</Badge>
+
+Link a model file in Google Drive to a Speckle model. Each time someone saves new content to the
+file in Drive, Speckle creates a new version of the model. Nobody has to upload the file again.
+
+<Note>
+  During the beta, Speckle turns on Google Drive sync for each workspace that takes part. To take
+  part, <BetaAccessLink />. Google Drive sync runs on Speckle's hosted service only. It is not
+  available on self-hosted servers.
+</Note>
+
+## How Google Drive sync works
+
+- **You browse as yourself.** You sign in with your own Google account, so you see only the files
+  you can open in Drive: My Drive and the shared drives you belong to.
+- **Speckle reads, never writes.** Speckle never changes, uploads or deletes anything in your Drive.
+  Your IT admin can read what Speckle has access to in [Approve Speckle for Google
+  Drive](/it-admin/integrations/google-drive).
+- **Google tells Speckle when a file changes.** Speckle then reads the file and creates a version
+  only when its content changed.
+- **One sign-in serves all your syncs.** Every sync you create reads with the Google account you
+  created it with.
+
+## Before you start
+
+- Your workspace takes part in the Google Drive beta.
+- You are a project **Owner** or **Contributor**. Only these roles can create syncs.
+- You can open the file in Drive with your Google account.
+- On the **Enterprise** plan, a workspace admin has turned Google Drive on, and you sign in with a
+  Google account from one of the workspace's verified domains. See [Approve Speckle for Google
+  Drive](/it-admin/integrations/google-drive#approve-speckle-for-an-enterprise-workspace).
+
+## Create a sync
+
+{/* IMAGE_PLACEHOLDER: Project sidebar, Integrations → Google Drive (Beta) — the Connect to Google Drive card with the Connect button. */}
+
+<Steps>
+  <Step title="Open Google Drive in your project">
+    In the project sidebar, go to **Integrations** → **Google Drive**. You see the **Connect to
+    Google Drive** card.
+  </Step>
+  <Step title="Sign in to Google">
+    Select **Connect Google Drive** and sign in with your Google account. Allow Speckle to see your
+    Drive files. You return to Speckle, and the header shows your Google account's email.
+  </Step>
+  <Step title="Choose a drive">
+    Choose **My Drive** or a shared drive. Its folders appear beside the file list.
+  </Step>
+  <Step title="Select the files">
+    Open a folder, then select files in the list. They appear under **Selected**.
+  </Step>
+  <Step title="Create the sync">
+    Select **Create sync**. Speckle creates a model for each file and publishes its first version
+    straight away.
+  </Step>
+</Steps>
+
+For a Revit or Navisworks file, expand it under **Selected** and set its options before you create
+the sync. These options work as they do for ACC. See [Revit
+options](/connectors/cloud-integrations/acc#revit-options).
+
+### Shortcuts
+
+You can select a shortcut to a file. Speckle syncs the file the shortcut points to, so your Google
+account must be able to open that file. Shortcuts to folders do not appear in the explorer: open
+the folder itself instead.
+
+### Shared drives
+
+Files in a shared drive sync the same way as files in My Drive. You see a shared drive only while
+you are a member of it in Google Drive.
+
+## Which files you can sync
+
+The file list shows the formats Speckle can sync. Google Drive sync accepts the same formats as file
+uploads. See [Supported file formats](/connectors/direct-uploads/introduction#supported-file-formats).
+
+Speckle refuses some files when you create the sync, and says why:
+
+- **Revit backup files**, such as `tower.0001.rvt`. Choose the main model file instead.
+- **Google Sheets, Google Docs and PDFs.** They show in the explorer under **Documents** with a
+  **Coming soon** badge, and you cannot select them yet.
+- **Files your Google account cannot open**, such as a shortcut whose target is not shared with
+  you, or a file in the Drive bin.
+
+## What creates a new version
+
+| In Google Drive                                               | In Speckle                                           |
+| ------------------------------------------------------------- | ---------------------------------------------------- |
+| Save new content: from Revit, Drive for desktop, or an upload | A new version                                        |
+| Upload a new version through **Manage versions**              | A new version                                        |
+| Save the file again with the same content                     | No new version                                       |
+| Rename the file, change its sharing, or comment on it         | No new version                                       |
+| Move the file to the bin                                      | The sync pauses. See [Pause reasons](#pause-reasons) |
+
+Speckle compares the file's content with the last version it published, so a save that changes
+nothing never adds a version. An empty file is treated as still uploading and is skipped.
+
+<Tip>
+  To publish the current content on demand, select **Trigger now** on the sync. To stop updates
+  while you rework a file, select **Pause**, then **Resume** when you are done.
+</Tip>
+
+## Pause reasons
+
+A paused sync shows its reason on the sync's card. When Speckle pauses a sync because it cannot
+read the file or its owner lost access, it emails the project's owners and the sync's owner.
+
+| Reason shown                                                                 | What happened                                                                                                                                 | How to resume                                              |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Speckle can no longer read the file with its owner's Google access           | The file was deleted, moved or unshared, or the owner's Google access stopped working. Speckle retried three times, at least 10 minutes apart | The owner reconnects, or another member claims the sync    |
+| Its owner no longer has write access to this project                         | The owner left the workspace or lost write access to the project                                                                              | Another member claims the sync                             |
+| Its file was moved to the Drive bin, possibly replaced by a new copy         | Someone binned the file. On a Mac, replacing a file in Finder does this                                                                       | Restore the file in Drive, or re-link the sync             |
+| Google Drive isn't approved for this sync's Google account in this workspace | A workspace admin turned Google Drive off, or the account's domain is no longer verified                                                      | Resumes when approval returns, or another member claims it |
+
+**Resume** is not available for these pauses. It would read the file again with the same Google
+access that just failed. Use the way back the table names.
+
+## Re-link a sync to a replaced file
+
+When a file is replaced by a new copy, for example by Finder on a Mac, the sync pauses with the
+file in the bin. Re-link points the sync at the new copy and keeps the model and its history.
+
+1. On the paused sync, select **Re-link**.
+2. Choose the new file. The list shows files of the same type in the original file's folder.
+3. Confirm. If the new copy has the same content as the last version, Speckle publishes nothing.
+
+Re-link is for the sync's owner. Another member who re-links a sync claims it at the same time,
+and the previous owner is emailed. If you restore the original file from the bin instead, the sync
+resumes on its own.
+
+## Claim a sync
+
+Claim makes a sync yours: from then on it reads the file with your own Google account, and new
+versions are credited to you. Use it when a sync's owner is leaving, has lost access, or the sync
+paused and its owner cannot fix it.
+
+- You can claim a running sync, or one paused because Speckle could not read the file, its owner
+  lost access, or approval was withdrawn.
+- You cannot claim a sync its owner paused by hand, or a sync you already own.
+- You need to be able to create syncs in the project, and your Google account must be able to open
+  the file. On the **Enterprise** plan, your account must also be from a verified domain.
+- The previous owner is emailed. If two members claim at once, one wins and the other sees an
+  error.
+
+Select **Claim** on the sync's card, then confirm. If the content is unchanged, Speckle publishes
+nothing.
+
+## Disconnect and reconnect
+
+Your Google connection is shown in the page header, with **Reconnect** and **Disconnect**.
+
+- **Reconnect** signs in again and replaces your stored Google access for all your syncs. Use it
+  after the pause reason says your owner access stopped working. Speckle then checks each of your
+  syncs once for changes it missed.
+- **Disconnect** revokes Speckle's access to your Google account, and pauses your syncs that read
+  with it. Reconnect the same Google account to resume them.
+
+<Note>
+  A sync keeps the Google account it was created with. Connecting a different Google account does
+  not move your existing syncs to it.
+</Note>
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="Why does Speckle say my Google account is connected to another Speckle user?">
+    A Google account can be connected to one Speckle user at a time. Sign in with your own Google
+    account.
+  </Accordion>
+  <Accordion title="What happens to my syncs if I leave the workspace?">
+    They pause at once, so your Google account stops feeding the project. Another member with write
+    access can claim them and keep the models and their history.
+  </Accordion>
+  <Accordion title="Can I sync a whole folder?">
+    No. Each sync links one file to one model. Select several files to create several syncs at once.
+  </Accordion>
+</AccordionGroup>

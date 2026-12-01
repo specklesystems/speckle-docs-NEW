@@ -1,0 +1,115 @@
+---
+title: 'Approve Speckle for Google Drive'
+sidebarTitle: 'Google Drive'
+description: 'What Speckle can read in Google Drive, how to approve Google Drive sync for an Enterprise workspace, and how to withdraw approval.'
+---
+
+import { BetaAccessLink } from '/snippets/components/BetaAccess.jsx'
+
+<Badge>Beta</Badge>
+
+Members sync model files from Google Drive by signing in with their own Google account. This page
+says what Speckle can read with that sign-in, how a workspace on the **Enterprise** plan approves
+Google Drive sync, and how to withdraw approval.
+
+<Note>
+  Google Drive sync is in beta. Speckle turns it on for each workspace that takes part, and it runs
+  on Speckle's hosted service only. To take part, <BetaAccessLink />.
+</Note>
+
+## What Speckle can read
+
+Each member who connects Google Drive grants Speckle these Google scopes for their own account:
+
+| Scope             | What Speckle uses it for                                                                      |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| `drive.readonly`  | Lists My Drive, shared drives and folders the member can open; reads and watches synced files |
+| `openid`, `email` | Signs the member in, and shows which Google account is connected                              |
+
+- **Read-only.** Speckle never changes, uploads or deletes anything in Drive.
+- **Members browse as themselves.** A member sees only what their Google account can open.
+- **The scope is broader than what Speckle uses.** Google offers no read-only scope narrower than
+  the whole Drive that still lets an app browse folders. Speckle uses each member's access only to
+  list the folders they browse, and to read and watch the files they pick for a sync.
+- **Speckle watches synced files.** Google notifies Speckle when a synced file changes. Speckle
+  then reads the file, and downloads it only when its content changed.
+- **No domain-wide access.** Speckle does not use domain-wide delegation, and cannot act as any
+  other user in your Google Workspace.
+
+### Limited Use
+
+Speckle's use of information received from Google APIs follows the [Google API Services User Data
+Policy](https://developers.google.com/terms/api-services-user-data-policy), including its Limited
+Use requirements. Speckle uses each member's Drive access only to list, read and watch what that
+member asks for.
+
+## Approve Speckle for an Enterprise workspace
+
+On the **Enterprise** plan, a member's own Google consent is not enough. A Speckle workspace admin
+turns Google Drive on for the workspace, and only Google accounts from the workspace's verified
+domains can connect. Personal Google accounts (such as `@gmail.com`) and accounts from other
+companies cannot.
+
+On other plans, there is no admin step: each member connects with their own consent.
+
+<Steps>
+  <Step title="Verify your company's domains">
+    In the Speckle workspace, go to **Settings** → **Security** and verify every email domain your
+    Google accounts use, including alias or secondary domains. A Google account whose domain is not
+    verified cannot connect.
+  </Step>
+  <Step title="Allow Google Drive">
+    On the same page, under **Google Drive**, turn on **Allow Google Drive**. The card lists the
+    domains whose Google accounts can connect.
+  </Step>
+</Steps>
+
+{/* IMAGE_PLACEHOLDER: Workspace Settings → Security — the Google Drive card with Allow Google Drive on and the allowed domains listed. */}
+
+You must be a Speckle workspace admin to change the switch. Other members see it read-only.
+
+<Note>
+  Today, the Speckle workspace admin vouches for your organization's approval with this switch.
+  Approval through a Google Workspace Marketplace install, made by a Google Workspace admin for your
+  domain, is coming.
+</Note>
+
+## Withdraw approval
+
+From Speckle:
+
+- **Turn off Allow Google Drive.** Every Google Drive sync in the workspace pauses at once, and
+  members cannot connect or create syncs. Turn it back on to resume the syncs whose Google accounts
+  are from a verified domain. Each checks once for changes it missed.
+- **Remove a verified domain.** Syncs that read with Google accounts from that domain pause.
+  Adding the domain back resumes them.
+
+These syncs pause with the reason "Google Drive isn't approved for this sync's Google account in
+this workspace", and the project's owners are emailed. Models and their versions stay in Speckle.
+
+From Google:
+
+- **Block or remove Speckle's access in the Google Admin console**, or a member removes it in their
+  Google account. Speckle can no longer refresh that member's access. Each of their syncs pauses
+  after three failed reads at least 10 minutes apart, with the reason "Speckle can no longer read
+  the file with its owner's Google access".
+
+<Warning>
+  Withdrawing approval stops new versions, but it does not delete models or versions already
+  published to Speckle.
+</Warning>
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="Can a member sync from their personal Google account on Enterprise?">
+    No. Only Google accounts from the workspace's verified domains can connect, create syncs or
+    claim syncs.
+  </Accordion>
+  <Accordion title="What happens when a member leaves the workspace?">
+    Their syncs pause at once, so their Google account stops feeding your projects. Another member
+    can claim each sync with their own Google account and keep the model's history.
+  </Accordion>
+</AccordionGroup>
+
+Members continue with [Sync models from Google Drive](/connectors/cloud-integrations/google-drive).
