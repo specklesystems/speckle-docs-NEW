@@ -14,6 +14,7 @@ Applies to pages under `connectors/`. `README.md` ("Publishing & Loading") expla
   8. Known issues
 - **Header panel:** supported host versions, connector version, last updated, download, changelog.
 - **Shared sections:** reuse the snippets in `snippets/connectors/` (`Setup`, `Login`, `Publish`, `Load`, `SetupFaq`, `PublishFaq`, `LoadFaq`) instead of rewriting them per connector.
+- **Speckle Next pages (`connectors/next/`):** same H2 order, but their pane differs from the current connectors' pane, so they share text through `snippets/next-connectors/`, not `snippets/connectors/`.
 - **Web app handoff:** after Publish/Load, show where the data appears in the browser and link to Viewing and Sharing / Workspace.
 - Step-by-step procedures are main sections, never accordion items; accordions hold FAQs and troubleshooting questions only.
 
