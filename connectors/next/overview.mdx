@@ -1,0 +1,303 @@
+---
+title: Publish files with the Speckle Next connectors
+sidebarTitle: Overview
+description: 'Install a Speckle Next connector, sign in, publish the open file as a document, and work on its issues from inside your design tool.'
+---
+
+import FirstPublish from '/snippets/next-connectors/first-publish.mdx'
+
+The Speckle Next connectors publish the file you have open in your design tool to Speckle. One file
+publishes as one document. Each publish uploads the whole saved file, and the server converts it
+into a new version of that document. The same pane then shows the issues on the document, so you
+can find their elements in your design tool.
+
+The connectors do not load models into your design tool. If you use the current Speckle connectors
+today, read [What is different from the current connectors](/connectors/next/differences) first.
+
+Each connector has its own page:
+
+- [Revit](/connectors/next/revit)
+- [Rhino](/connectors/next/rhino)
+- [AutoCAD](/connectors/next/autocad)
+- [ETABS](/connectors/next/etabs)
+- [SketchUp](/connectors/next/sketchup)
+
+## Which server the connectors work with
+
+The connectors work with Speckle servers that keep project files as documents and folders. The
+sign-in form starts with `https://next.speckle.systems` in **Server**.
+
+They do not work with [app.speckle.systems](https://app.speckle.systems). If you enter a server
+that has no documents, sign-in stops with this message, with the address of the server at the start:
+
+> app.speckle.systems does not work with this connector. Publish to it with the current Speckle
+> connector.
+
+On such a server, use the [current connectors](/connectors/installation).
+
+## Install a connector
+
+Each design tool has its own installer. The connectors run on Windows.
+
+| Design tool | Installer                                                                                                   | Version |
+| ----------- | ----------------------------------------------------------------------------------------------------------- | ------- |
+| Revit       | [Download](https://releases.speckle.dev/next/installers/revit/speckle-next.revit.installer-0.2.1.msi)       | 0.2.1   |
+| Rhino       | [Download](https://releases.speckle.dev/next/installers/rhino/speckle-next.rhino.installer-0.2.1.msi)       | 0.2.1   |
+| AutoCAD     | [Download](https://releases.speckle.dev/next/installers/autocad/speckle-next.autocad.installer-0.2.1.msi)   | 0.2.1   |
+| ETABS       | [Download](https://releases.speckle.dev/next/installers/etabs/speckle-next.etabs.installer-0.2.1.msi)       | 0.2.1   |
+| SketchUp    | [Download](https://releases.speckle.dev/next/installers/sketchup/speckle-next.sketchup.installer-0.2.1.msi) | 0.2.1   |
+
+Version 0.2.1 was released on 1 December 2026. When a newer version is out, the pane shows
+[Update available](#update-a-connector).
+
+<Steps>
+  <Step title="Close the design tool">
+    Close the design tool you are installing the connector for.
+  </Step>
+  <Step title="Run the installer">
+    Open the downloaded `.msi` file and accept the licence. The connector installs for your Windows
+    user and needs no administrator rights.
+  </Step>
+  <Step title="Open the pane">
+    Start the design tool and open **Speckle Next**. The page for your design tool says where to
+    find it. You should see **Sign in to Speckle**.
+  </Step>
+</Steps>
+
+To remove a connector, uninstall it in Windows **Settings**, like any other app.
+
+## Sign in
+
+{/* IMAGE_PLACEHOLDER: Speckle Next pane before sign-in — Sign in to Speckle, the Server field, Sign in with Speckle, and Use a personal access token instead. */}
+
+<Steps>
+  <Step title="Check the server">
+    In **Server**, keep `https://next.speckle.systems` or enter the address of your own server.
+  </Step>
+  <Step title="Sign in with Speckle">
+    Select **Sign in with Speckle**. The sign-in page opens in your browser. Complete the sign-in
+    there and go back to your design tool. You should see the pane follow the file that is open in
+    your design tool.
+  </Step>
+</Steps>
+
+The pane waits up to five minutes for the sign-in. Select **Cancel sign-in** to stop waiting.
+
+<Note>
+  In Revit, Rhino, AutoCAD and ETABS, sign-in in the browser needs a connector version later than
+  0.2.1. Version 0.2.1 of these connectors opens the sign-in page in the pane. The SketchUp
+  connector opens it in the browser in version 0.2.1 too.
+</Note>
+
+You sign in once on a computer. Every Speckle Next connector on that computer uses the same
+accounts.
+
+To sign in without the sign-in page, select **Use a personal access token instead**. Paste a
+token, then select **Continue with token**.
+
+## Publish a file for the first time
+
+{/* IMAGE_PLACEHOLDER: First-publish form — Where should this file live?, Workspace, Project, Folder, Document, and the Publish button. */}
+
+A file that has no document yet shows **Not on Speckle yet**.
+
+<FirstPublish app="your design tool" button="Publish" />
+
+The first publish writes a link to the document into the file and saves it. The link is how the
+pane knows the file the next time you open it. ETABS keeps the link on your computer instead: see
+the [ETABS page](/connectors/next/etabs#publish).
+
+While a publish runs, the card shows **Linking the file**, **Saving**, **Uploading** and
+**Converting on the server**. Select **Cancel** to stop it. If a publish fails, the card shows the
+reason and a **Retry** button.
+
+### Add a message to the version
+
+You add the message after the publish, not before. When the card shows **Published**, select **Set
+message**, type what changed, and select **Save**. The message is saved on the version you just
+published. The button is there until you edit the file or open another one.
+
+## Publish again
+
+Edit and save as usual. The card shows what the next publish would do:
+
+- With unsaved changes, select **Save & publish**. The pane saves the file first.
+- With a saved file that is newer than the latest version, select **Publish**.
+
+Every publish uploads the whole file and adds a version to the same document. If someone moves or
+renames the document in the web app, the file keeps publishing to it.
+
+## Read the document card
+
+{/* IMAGE_PLACEHOLDER: Document card with a published file — status badge, the line under it, and the Publish button; header with the project, document name, Open in Speckle, More and the account. */}
+
+The top of the pane shows the project and the document the file is linked to. **Open in Speckle**
+opens the document in the web app.
+
+The card under it shows one status:
+
+| Status                    | Meaning                                                                                              |
+| ------------------------- | ---------------------------------------------------------------------------------------------------- |
+| **Not on Speckle yet**    | The file has no document. Publish it for the first time.                                             |
+| **Unsaved changes**       | The file has changes that are not saved. The status can show how many.                               |
+| **Saved, not published**  | The saved file is newer than the latest version of the document.                                     |
+| **Up to date**            | The latest version is as new as the saved file.                                                      |
+| **Published**             | The publish you just started is done.                                                                |
+| **Publish failed**        | The publish stopped. The line under the status says why.                                             |
+| **Publish cancelled**     | The publish was cancelled.                                                                           |
+| **Synced from** a service | A sync publishes this document. See [Synced documents](#synced-documents).                           |
+| **Can't publish**         | The pane cannot publish the file. See [When the pane cannot publish](#when-the-pane-cannot-publish). |
+
+The line under the status shows the size of the file and when it was last saved or published.
+
+### When the pane cannot publish
+
+When the pane cannot publish a file, it says why and what to do.
+
+| Message                            | What to do                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **Not saved to disk yet**          | Save the file in your design tool.                                                                |
+| **Opened read-only**               | Use **Save As** to save the file in a folder you can write to, and publish from there.            |
+| **This file was moved or copied**  | Choose what the file is. See [Moved or copied files](#moved-or-copied-files).                     |
+| **Published to another server**    | The file is linked to a document on another server. Switch to an account on that server.          |
+| **Document deleted on the server** | The document no longer exists. The pane does not publish until the document is restored.          |
+| **Couldn't reach the document**    | The pane could not read the document from the server. The message gives the reason.               |
+| **Family files are not supported** | In Revit, open a project instead of a family.                                                     |
+| **Cloud model**                    | In Revit, link the cloud model to its synced document. See [Synced documents](#synced-documents). |
+
+## Work on issues
+
+{/* IMAGE_PLACEHOLDER: Issues card with one issue open — the located count, a change request with its edits, and the Apply, Locate, status and Open issue in Speckle buttons. */}
+
+The **Issues** card lists the issues on the document. You create issues in the web app: see
+[Issues](/3d-viewer/issues). The list updates while the pane is open.
+
+- **All**, **Mine** and **Edits** filter the list. **Mine** shows issues you created or are assigned
+  to. **Edits** shows issues that have a change request.
+- Issues are grouped into **Open**, **Ready for review** and **Resolved**.
+
+### Locate the elements of an issue
+
+Select an issue to open it. The pane selects the elements the issue was created on in your design
+tool, and shows the count, such as **3 selected in Revit**. Select **Locate in Revit** to do it
+again. The button names your design tool.
+
+If some elements are no longer in the file, the pane shows how many it did not find. If the issue
+was created without a selection, the pane shows **No selected objects on this issue**.
+
+### Apply a change request
+
+A change request is a set of property edits that someone submitted in the web app. See [Update
+parameters from the model viewer](/beta/parameter-updater). An issue with a change request shows
+its edits, each with the value before and after.
+
+Select **Apply in Revit** to write the edits into the file. The button names your design tool, and
+it is there only where the connector can write properties. The page for your design tool says
+whether it can. Edits to values the connector cannot write are struck through.
+
+- If every edit is applied, the pane removes the change request and sets the issue to **Resolved**.
+- If an edit fails, the pane keeps the change request and the issue, and shows the first error.
+
+Applying edits changes the file. Save and publish it to make the changes part of a new version.
+
+### Change the status of an issue
+
+Open an issue and select **Ready for review**, **Resolve** or **Reopen**. **Open issue in
+Speckle** opens it in the web app.
+
+## Switch accounts
+
+Select your avatar at the top of the pane to open the account menu.
+
+- Select another account to switch to it. Each account is shown with its email and its server.
+- **Add an account…** signs in to another account or another server. You stay signed in to the
+  first one.
+- **Open Speckle in the browser** opens the server of the account in use.
+- **Sign out** removes the account in use from this computer.
+
+You sign in to each server separately. A file is linked to a document on one server, so the pane
+publishes it only while you use an account on that server.
+
+If a sign-in expires and cannot be renewed, the pane removes that account. It then shows **Your
+sign-in expired**, or tells you which other account it now uses.
+
+## Unlink or re-link a file
+
+Open the **More** menu at the top of the pane.
+
+- **Link to another document…** opens the first-publish form again. Choose the new place and
+  publish. The file keeps its current document until you publish to the new one.
+- **Unlink this file** removes the link from the file. The pane then shows **Not on Speckle yet**.
+
+Neither action deletes anything on the server. The document and its versions stay where they are.
+
+<Note>
+  **Unlink this file** needs a connector version later than 0.2.1. In Revit, Rhino, AutoCAD and
+  SketchUp the link is saved inside the file, so save the file after you unlink it.
+</Note>
+
+## Moved or copied files
+
+In Revit, Rhino, AutoCAD and SketchUp, the link is saved inside the file together with the path the
+file had. When you open the file from another path, the pane shows **This file was moved or copied**
+and the path it was published from. Choose one:
+
+- **Same file, keep publishing**: you moved or renamed the file. It keeps its document.
+- **It's a copy, start fresh**: the file is a copy. Choose a document of its own for it. The original
+  file keeps the first document.
+
+## Synced documents
+
+A document that a cloud integration keeps in sync shows **Synced from** and the name of the
+service. The sync publishes its versions, so the card has no **Publish** button. Issues work as
+they do for any other document.
+
+A Revit cloud model has no file on disk to upload. The pane links it to the document that
+Autodesk Forma Data Management (ACC) syncs instead: see [Revit cloud
+models](/connectors/next/revit#revit-cloud-models).
+
+## Update a connector
+
+When a newer version of the connector is out, the pane shows **Update available** with the installed
+and the new version. Select **Update** to download the new installer. Close the design tool, then
+run the installer. It replaces the installed version.
+
+The **More** menu shows the version of the connector you have.
+
+## Get logs for support
+
+**Activity** at the bottom of the pane lists what the pane did, newest first. Select it to open the
+list.
+
+To send logs to support, open the **More** menu and select **Open logs folder**. The folder is
+`%LocalAppData%\SpeckleNext\logs`. It holds one file for each day, and files older than 14 days are
+deleted.
+
+<Note>
+  **Open logs folder** needs a connector version later than 0.2.1. SketchUp does not write log
+  files: copy the lines from **Activity** instead.
+</Note>
+
+Include the version of your design tool and of the connector. Both are at the top of the **More**
+menu. Post your question on the [Community Forum](https://speckle.community/).
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="Can I publish only part of a file?">
+    In Revit, yes: publish settings can limit a publish to a view or to categories. See [Choose what
+    a Revit publish includes](/connectors/next/revit#choose-what-a-publish-includes). The other
+    connectors publish the whole file.
+  </Accordion>
+  <Accordion title="Are linked files published with a file?">
+    In Revit, when you turn on **Include linked models** in the publish settings: see [Choose what a
+    Revit publish includes](/connectors/next/revit#choose-what-a-publish-includes). The other
+    connectors publish the open file only. ETABS also uploads the analysis result files of the
+    model.
+  </Accordion>
+  <Accordion title="Can two files publish to the same document?">
+    A file is linked to one document, and a publish adds a version to that document. You can link a
+    second file to a document that already exists with **Add it as a version of an existing document
+    instead**. Its publishes then become versions of the same document.
+  </Accordion>
+</AccordionGroup>
