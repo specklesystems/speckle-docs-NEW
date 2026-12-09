@@ -108,6 +108,11 @@ there adds the parameter to that object. Use the same workflow for one cell or u
 Submitting creates an Issue that stores the parameter changes. It does not change the published
 version until someone applies the Issue in the connector.
 
+Edits you have not submitted yet are kept in your browser. If you reload the page or close the
+tab, open **Elements** on the same model again and you see **Restored** with the number of
+changes. Select **Discard** in that message to drop them. Edits for elements that are not in the
+loaded models are skipped, and the message says how many.
+
 {/* IMAGE_PLACEHOLDER: Elements footer — unsaved edit count, Discard, Submit change requests, Issue title fields. */}
 
 ## Apply the approved changes
@@ -119,7 +124,7 @@ version until someone applies the Issue in the connector.
   </Step>
   <Step title="Apply changes">
     Select **Apply changes**. The connector validates each parameter update and applies the batch in
-    a single transaction. A toast reports whether all, some, or none of the parameters were updated.
+    a single transaction. You should see **Change requests applied**, and the Issue is resolved.
   </Step>
 </Steps>
 
@@ -129,6 +134,10 @@ version until someone applies the Issue in the connector.
     alt="Connector Issue panel showing the Apply changes action and success toast"
   />
 </Frame>
+
+If some parameters fail, the toast says **Change requests partly applied** with the counts, and the
+Issue stays open so you can apply it again. If the values were applied but the Issue could not be
+closed, see [Troubleshooting](#troubleshooting).
 
 ## What you can and cannot edit
 
@@ -155,18 +164,21 @@ version until someone applies the Issue in the connector.
 
 ## Known limitations
 
-| Limitation                 | Detail                                                                                                                                                                       |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Supported connectors       | Parameter Updater supports Revit, Rhino, and Civil3D. Other connectors are not supported.                                                                                    |
-| Connector version          | A connector in the 2026.9.x line is required. Connectors from 2026.8 or earlier can't apply the changes; upgrade the connector.                                              |
-| Path format                | The parameter path must resolve to three segments (scope, group, name) after stripping prefixes. If the path structure does not match, the update is rejected.               |
-| Renamed or removed params  | If a parameter no longer exists or has been renamed since the model was published, the connector reports "Parameter not found".                                              |
-| Linked models              | (Revit) Elements from linked models cannot be updated. Requests targeting linked elements are skipped with an error.                                                         |
-| Read-only enforcement      | (Revit) Some parameters appear editable in the **Elements** table but are marked read-only by the Revit API. The connector rejects these at apply time.                      |
-| Unit handling              | (Revit) Numeric values are scaled to Revit internal units. Extreme values or unit mismatches can produce failures.                                                           |
-| ElementId parameters       | (Revit) Setting ElementId values by raw ID is not yet supported. The connector attempts to resolve by element name (materials, levels, phases). Other types may not resolve. |
-| No automatic Issue polling | The connector does not automatically poll for Issues. You must open the UI and trigger the apply action.                                                                     |
-| New parameter type         | All parameters created with **Add parameter** are **Text**. Numeric, boolean, or ElementId types are not available for new parameters.                                       |
+| Limitation                 | Detail                                                                                                                                                                              |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Supported connectors       | Parameter Updater supports Revit, Rhino, and Civil3D. Other connectors are not supported.                                                                                           |
+| Connector version          | A connector in the 2026.9.x line is required. Connectors from 2026.8 or earlier can't apply the changes; upgrade the connector.                                                     |
+| Path format                | The parameter path must resolve to three segments (scope, group, name) after stripping prefixes. If the path structure does not match, the update is rejected.                      |
+| Renamed or removed params  | If a parameter no longer exists or has been renamed since the model was published, the connector reports "Parameter not found".                                                     |
+| Linked models              | (Revit) Elements from linked models cannot be updated. Requests targeting linked elements are skipped with an error.                                                                |
+| Read-only enforcement      | (Revit) Some parameters appear editable in the **Elements** table but are marked read-only by the Revit API. The connector rejects these at apply time.                             |
+| Unit handling              | (Revit) Numeric values are scaled to Revit internal units. Extreme values or unit mismatches can produce failures.                                                                  |
+| ElementId parameters       | (Revit) Setting ElementId values by raw ID is not yet supported. The connector attempts to resolve by element name (materials, levels, phases). Other types may not resolve.        |
+| Shared links               | Change requests can't be submitted from a shared link. Open the project while signed in, then submit.                                                                               |
+| Projects in a workspace    | Change requests can only be filed on a project that belongs to a workspace.                                                                                                         |
+| Closing the Issue          | A project owner or the person who submitted the Issue can close it. When anyone else applies the changes, the values are applied and the Issue stays open for one of them to close. |
+| No automatic Issue polling | The connector does not automatically poll for Issues. You must open the UI and trigger the apply action.                                                                            |
+| New parameter type         | All parameters created with **Add parameter** are **Text**. Numeric, boolean, or ElementId types are not available for new parameters.                                              |
 
 ## What to test
 
@@ -183,13 +195,22 @@ For beta testing, focus on:
 
 ## Troubleshooting
 
-### "Your token does not have the required scope for this action"
+### The changes were applied but the Issue stayed open
 
-This means the connector token is missing the `issues:write` scope needed to
-resolve the issue after applying changes. The parameter updates themselves will
-still have been applied. To fix it, go to **Manage Accounts** in the connector,
-sign out of the affected account, and sign back in. This refreshes the token and
-picks up any new scopes automatically.
+The connector shows **Changes applied, issue still open**. The parameter values are already in the
+model. The message says why the Issue was not closed:
+
+- **Only a project owner can close this issue:** ask a project owner to resolve the Issue in the
+  Speckle web app.
+- **Your token does not have the required scope for this action:** go to **Manage Accounts** in
+  the connector, sign out of the affected account, and sign back in. Then select **Apply
+  changes** again to close the Issue.
+- **Any other reason:** select **Apply changes** again. Applying the same values twice is safe.
+
+### The Issue says No pending changes
+
+**No pending changes** means the Issue has no changes left to apply, usually because they were
+already applied. If the Issue is still open, resolve it in the Speckle web app.
 
 ## FAQ
 
