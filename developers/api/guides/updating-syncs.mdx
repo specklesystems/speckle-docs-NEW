@@ -15,7 +15,7 @@ The supported flow is:
 3. Update each sync with `syncMutations.update`
 4. Optionally trigger immediate execution for selected syncs
 
-## Pre-requisites
+## Prerequisites
 
 - A personal access token with `streams:read` and `streams:write` scopes
 - Access to the target project with edit permissions
@@ -172,6 +172,23 @@ Typical context payload shape for ACC and ProjectWise syncs:
 - `true` to keep parameters that have no value in Revit, as properties with an empty string
 - `false`, or leave the key out, to drop them
 
+`revitLinks` (ACC syncs of Revit files only) sets which [linked Revit models](/connectors/revit/linked-models) convert with the host file:
+
+```json
+{
+  "revitLinks": {
+    "include": true,
+    "excluded": [{ "itemId": "urn:adsk.wipprod:dm.lineage:abc123", "fileName": "Site.rvt" }]
+  }
+}
+```
+
+- `include: false` converts no linked models, including links added to the host later.
+- `include: true`, or leave the key out, to convert every link except those in `excluded`.
+- Each `excluded` entry needs a `fileName`; `itemId` is the link's ACC lineage URN, when it has one. At most 1,000 entries.
+
+The server rejects `revitLinks` on syncs from other integrations.
+
 <Note>
   `context` is a JSON object. Keys are integration-specific conventions, not strongly typed GraphQL
   fields. Common keys in ACC and ProjectWise flows include `referencePoint`, `viewName` and
@@ -217,6 +234,40 @@ For batch operations:
 2. Filter target syncs in your client
 3. Run `syncMutations.update` once per sync
 4. Set `triggerNow` only where needed
+
+`update` merges the keys you send into the sync's existing `context`, so send only the keys you want to change.
+
+### Turn off linked Revit models on many ACC syncs
+
+List only the project's ACC syncs by passing `integration: "acc"`:
+
+```graphql
+query AccSyncs($projectId: String!, $cursor: String) {
+  project(id: $projectId) {
+    syncs(integration: "acc", limit: 100, cursor: $cursor) {
+      items {
+        id
+        fileName
+      }
+      cursor
+    }
+  }
+}
+```
+
+Then run this mutation once per sync `id`, following `cursor` until it is `null`:
+
+```graphql
+mutation TurnOffRevitLinks($id: ID!, $projectId: String!) {
+  syncMutations {
+    update(input: { id: $id, projectId: $projectId, context: { revitLinks: { include: false } } }) {
+      id
+    }
+  }
+}
+```
+
+Leave `triggerNow` out and nothing re-imports: each sync converts without its links from the next host version, or the next **Trigger now**. Versions already in Speckle keep their links. Syncs in other projects need their own run.
 
 ## Import earlier versions of an ACC file
 
@@ -302,7 +353,7 @@ Importing a version that already synced is allowed and creates a second Speckle 
 - For large batches, page through `syncs(cursor, limit)` and apply updates in controlled chunks.
 - If a legacy ACC sync has not been migrated yet, run `syncMutations.migrateLegacy` first, then retry update.
 
-## What developers need to know
+## FAQ
 
 <AccordionGroup>
   <Accordion title="Which token scopes and permissions do I need?">
@@ -320,12 +371,6 @@ Importing a version that already synced is allowed and creates a second Speckle 
     For other SDKs, see [specklesharp (C#/.NET)](/developers/sdks/dotnet/introduction) and [speckle.js](/developers/sdks/typescript/introduction) and use whichever GraphQL or HTTP helpers those packages expose.
 
   </Accordion>
-
-<Accordion title="Is there a bulk update mutation for many syncs?">
-  No. Use `project.syncs` with pagination (`cursor`, `limit`), filter the rows you need on the
-  client, then call `syncMutations.update` once per sync. Set `triggerNow` only where you want an
-  immediate run.
-</Accordion>
 
 <Accordion title="Why does immediate run fail after my update?">
   If `triggerNow` is true and the sync is paused (`active: false`), the server rejects the immediate

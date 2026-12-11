@@ -1,0 +1,190 @@
+---
+title: Work with Speckle data in your own AI coding agent
+sidebarTitle: AI coding agents
+description: Point the AI agent you already use at your Speckle models, no MCP server required.
+keywords:
+  - AI agent
+  - coding agent
+  - LLM
+  - MCP
+  - Model Context Protocol
+  - MCP server
+  - agentic workflows
+  - Claude Code
+  - OpenAI Codex
+  - GitHub Copilot
+  - Cursor
+  - Windsurf
+  - Gemini CLI
+  - Grok
+  - ChatGPT
+  - AGENTS.md
+  - llms.txt
+  - BIM data
+  - AEC automation
+  - vibe coding
+---
+
+Claude Code, Codex, GitHub Copilot, Cursor, Windsurf, Gemini CLI, Grok: whichever coding agent you
+use, you describe what you want and it writes and runs the code. With Speckle, that means answering
+questions about your models, comparing versions of a Revit or IFC model, building reports and small
+apps, and setting up checks.
+
+What it needs is what a developer would need: the Speckle docs, Speckle's open source code, and access
+to your projects. MCP (the Model Context Protocol) has caught everyone's attention, but good open source code and good
+documentation are probably all you need.
+
+<Note>
+  An MCP server hands an agent a fixed set of tools that someone else defined. With the docs and the
+  code, the agent writes the exact query or script your question needs, and you can read, rerun and
+  keep it. An MCP server is useful when your agent can't run code. This page is for agents that can.
+</Note>
+
+For questions inside the web app, use [Speckle Intelligence](/analytics/intelligence), the assistant
+built into Speckle. It works only inside Speckle: you can't call it from your own agent yet. To be
+first to connect your agent to it, [join early access](/get-involved/user-testing). Until
+then, use your own agent when you want to script, combine Speckle data with other files, or build
+something of your own.
+
+## Things to ask
+
+Your agent works out the route; you describe the outcome. Some asks to start from, with what the agent
+reaches for:
+
+| Ask                                                           | The agent reaches for                                                               |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| "Which levels in `[model]` have doors without a fire rating?" | The [bundle](/developers/building-integrations/bundles), queried with DuckDB        |
+| "What changed between Monday's version and today's?"          | Two versions' bundles, matched by `applicationId`                                   |
+| "Give me quantities by category as a CSV."                    | The bundle, or the [Python SDK](/developers/sdks/python/introduction) in a notebook |
+| "Flag walls missing `[property]` and list them by level."     | The bundle, then a rule you can reuse                                               |
+| "Make a web page that shows the model coloured by status."    | The [viewer](/developers/viewer/basic-setup) docs and source                        |
+| "Run this check every time someone publishes a new version."  | [Automate](/developers/automate/introduction) and an Automate starter               |
+
+Versions published before 2026.9 aren't bundles: point the agent at the
+[Python](/developers/sdks/python/migrate-to-2026-9) or [.NET](/developers/sdks/dotnet/migrate-to-2026-9)
+SDK instead.
+
+## Set up your own workspace
+
+Five steps give your agent what it needs. Do them once per folder you work in.
+
+<Steps>
+  <Step title="Point the agent at the docs">
+    Give the agent the docs index rather than pasted text, so it fetches the pages it needs.
+  </Step>
+  <Step title="Bring in the Speckle code">
+    Ask the agent to clone the public repositories your task touches into one folder, so it reads
+    real code instead of guessing.
+  </Step>
+  <Step title="Give it a scoped token">
+    Create a personal access token with only the access the task needs, and have the agent store it
+    somewhere outside its prompts.
+  </Step>
+  <Step title="Write the house rules">
+    Ask the agent to add an `AGENTS.md` file that says where things are and how to work safely.
+  </Step>
+  <Step title="Start read-only and check">
+    Ask a question first, check the answer against the web app, then let the agent build.
+  </Step>
+</Steps>
+
+### Point the agent at the docs
+
+| Link                                                                     | What it holds                                                    |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| [`docs.speckle.systems/llms.txt`](https://docs.speckle.systems/llms.txt) | An index of every page, with a one-line summary each             |
+| [`llms-full.txt`](https://docs.speckle.systems/llms-full.txt)            | The whole site as one text file                                  |
+| Any page URL plus `.md`                                                  | That page as Markdown, for example `/developers/key-concepts.md` |
+
+Each page also has a menu at the top to copy it as Markdown or open it in Claude or ChatGPT.
+
+<Tip>
+  Start the agent on `llms.txt`. `llms-full.txt` is large and fills the agent's memory fast.
+</Tip>
+
+### Bring in the Speckle code
+
+All of these are public. Ask your agent to clone the ones your task needs:
+
+| Repository                                                                     | Use it to                                                      |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| [`speckle-bundle-spec`](https://github.com/specklesystems/speckle-bundle-spec) | Read a version's data: the tables and columns every model uses |
+| [`specklepy`](https://github.com/specklesystems/specklepy)                     | Script in Python and notebooks                                 |
+| [`speckle-sharp-sdk`](https://github.com/specklesystems/speckle-sharp-sdk)     | Script in C#                                                   |
+| [`speckle-server`](https://github.com/specklesystems/speckle-server)           | Build on the viewer, in `packages/viewer`                      |
+| [`speckle-docs-NEW`](https://github.com/specklesystems/speckle-docs-NEW)       | Search these docs offline, next to the code                    |
+
+For checks that run on every new version, add an Automate starter such as
+[`speckle_automate_python_example`](https://github.com/specklesystems/speckle_automate_python_example).
+
+### Give it a scoped token
+
+Create a [personal access token](/developers/authentication/pats) with the least access the task
+needs: `streams:read` to read projects, models and versions. Add `streams:write` only when the agent
+should publish or change data.
+
+Ask the agent to keep the token in a git-ignored file or an environment variable and to read it from
+there, so the token never appears in a prompt, a chat log or a commit.
+
+<Warning>
+  An agent can do everything your token allows. Use a token you can revoke, scoped to the task, and
+  never paste it into the chat.
+</Warning>
+
+### Write the house rules
+
+Most agents read an `AGENTS.md` file in the folder you open (Claude Code also reads `CLAUDE.md`). Keep
+it short. A starting point:
+
+```markdown
+# Working with Speckle
+
+- Docs: start at https://docs.speckle.systems/llms.txt; fetch pages as `.md`.
+- Code: the cloned repos in this folder are the truth. Read them before assuming a feature exists.
+- Server: https://app.speckle.systems. The token is in the `SPECKLE_TOKEN` environment variable.
+  Never print it.
+- Start read-only. Ask before anything that creates, changes or deletes data.
+- Look at the real model version before writing analysis. Don't invent units, classifications or
+  property names.
+- Save each query or script to a file so it can be rerun.
+```
+
+FieldKit's [`AGENTS.md`](https://github.com/specklesystems/Field-Kit/blob/main/AGENTS.md) and skills
+are a fuller example.
+
+### Start read-only and check
+
+Open with a question the agent can answer without changing anything, and check it against the web
+app:
+
+> Read `AGENTS.md`. List the models in project `[project ID]` and their latest versions. Then read the
+> latest version of `[model]` and summarise its object types and property names. Don't change
+> anything.
+
+Once the answer matches, describe what you want and ask for a short plan before the agent edits
+files or writes data.
+
+## See an example agent harness
+
+[FieldKit](https://github.com/specklesystems/Field-Kit) is a workspace we assembled for a Build with
+Speckle hackathon. It puts the steps on this page together: agent instructions, a few skills, and a
+setup script that clones the Speckle code beside them. It works, but it isn't actively maintained.
+Read it for ideas on the harness you set up for yourself rather than as something to depend on.
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="What if the agent's answer disagrees with the docs?">
+    Trust the code and your live data over both. Ask the agent to show the file, line or query its
+    answer comes from, and to note the mismatch in `AGENTS.md`.
+  </Accordion>
+  <Accordion title="Does this work with ChatGPT or another chat assistant?">
+    Partly. A chat assistant that can't run code can still read the docs: use the page menu to open
+    a page in ChatGPT or Claude, or paste the `.md` link. To query your own models it needs to run
+    code, which is what coding agents add.
+  </Accordion>
+  <Accordion title="Can I use this on a self-hosted server?">
+    Yes. Put your server's address in `AGENTS.md` and create the token on that server. Ask the agent
+    to check out the code at the release your server runs.
+  </Accordion>
+</AccordionGroup>
