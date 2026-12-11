@@ -1,0 +1,123 @@
+---
+title: Publish a Revit file with the Speckle Next connector
+sidebarTitle: Revit
+description: 'Install the Speckle Next connector for Revit, publish the open project as a document, and locate and apply issues in Revit.'
+---
+
+import Support from '/snippets/next-connectors/support.mdx'
+import InstallStep from '/snippets/next-connectors/install-step.mdx'
+import SignInStep from '/snippets/next-connectors/sign-in-step.mdx'
+import FirstPublish from '/snippets/next-connectors/first-publish.mdx'
+import Issues from '/snippets/next-connectors/issues.mdx'
+import NoLoad from '/snippets/next-connectors/no-load.mdx'
+
+<Support app="Revit" versions="2026" />
+
+## Install
+
+<Steps>
+  <InstallStep app="Revit" />
+</Steps>
+
+## Open and sign in
+
+<Steps>
+  <Step title="Open the pane">
+    In Revit, open the **Speckle Next** tab on the ribbon and select **Speckle Next**. The pane
+    opens as a tab beside the Project Browser.
+  </Step>
+  <SignInStep app="Revit" />
+</Steps>
+
+## Publish
+
+<FirstPublish app="Revit" button="Publish" />
+
+After the first publish, the card shows the number of unsaved changes since the last save. Select **Save & publish** to save the project and publish
+it. For the other statuses, see [Read the document card](/connectors/next/overview#read-the-document-card).
+
+The first publish saves a link to the document inside the Revit project. A family file cannot be
+published: open a project instead.
+
+### Choose what a publish includes
+
+Revit is the one design tool with publish settings. Open **Publish settings** under the
+first-publish form, or **Publish settings…** in the **More** menu after the first publish.
+
+- **Reference point**: **Internal Origin** (default), **Project Base Point**, **Survey Point** or
+  **Shared Coordinates**.
+- **Publish method**: **Entire model** (default), **By View** or **By Category**.
+- **View name**: with **By View**, choose a 3D view of the project. Only what that view shows is
+  published. **Append rooms & areas** then adds **Rooms**, **Areas** or **Both**.
+- **Categories**: with **By Category**, choose the categories to publish. The list holds the
+  categories that are in the project.
+- **Include linked models**: off by default. Turn it on to send the linked Revit models with the
+  project.
+
+The settings are used on the next publish and remembered for the document. The pane still uploads
+the whole file: the settings tell the server which part to convert.
+
+With **Include linked models** off, a publish uploads the open project file only. With it on, each
+loaded link that has a file on your computer or network is uploaded, and becomes a model of its own
+in the project. This choice is kept on your computer, not for the document.
+
+Some links are left out, and **Activity** at the bottom of the pane names each of them:
+
+- A link that is not loaded, or that has no file on disk, such as a cloud model.
+- A link whose file has the same name as the file of another link.
+- A link whose file is empty or over the size the server takes.
+- Links past the first 100 files.
+
+<Note>
+  **Include linked models** needs a connector version later than 0.2.1. Version 0.2.1 uploads the
+  open project file only.
+</Note>
+
+### Revit cloud models
+
+A cloud model has no file on disk to upload, so the pane does not publish it. If Autodesk Forma
+Data Management (ACC) syncs the model into a Speckle project, link the pane to that document:
+
+<Steps>
+  <Step title="Open the cloud model">
+    Open the cloud model in Revit. The pane shows **Cloud model** and asks **Which project syncs
+    it?**
+  </Step>
+  <Step title="Find the sync">
+    Choose the **Workspace** and the **Project**, then select **Find its sync**. You should see the
+    name of the sync and its document.
+  </Step>
+  <Step title="Link the model">
+    Select **Link**. The card shows **Synced from** and the name of the service, and the issues of
+    the document appear.
+  </Step>
+</Steps>
+
+The sync publishes the versions, so there is no **Publish** button. The link is kept on your
+computer, not in the model. To set up a sync, see [Autodesk Forma Data Management
+(ACC)](/connectors/cloud-integrations/acc).
+
+If the pane shows **No sync for this file in that project**, the project has no sync for this
+model.
+
+## Load
+
+<NoLoad app="Revit" />
+
+## Work on issues
+
+<Issues app="Revit" />
+
+- **Locate in Revit** selects the elements and shows them in the view.
+- **Apply in Revit** writes the edits of a change request to instance and type parameters. A number
+  is read in the unit Revit shows the parameter in.
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="Are linked Revit files published with the project?">
+    Only when you turn on **Include linked models** in the publish settings. It is off by default,
+    and it needs a connector version later than 0.2.1. See [Choose what a publish
+    includes](#choose-what-a-publish-includes).
+  </Accordion>
+</AccordionGroup>

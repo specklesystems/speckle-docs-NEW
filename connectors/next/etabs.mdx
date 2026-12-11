@@ -1,0 +1,88 @@
+---
+title: Publish an ETABS model with the Speckle Next connector
+sidebarTitle: ETABS
+description: 'Install the Speckle Next connector for ETABS, publish the open model as a document with its analysis results, and locate the elements of an issue in ETABS.'
+---
+
+import Support from '/snippets/next-connectors/support.mdx'
+import InstallStep from '/snippets/next-connectors/install-step.mdx'
+import SignInStep from '/snippets/next-connectors/sign-in-step.mdx'
+import FirstPublish from '/snippets/next-connectors/first-publish.mdx'
+import Issues from '/snippets/next-connectors/issues.mdx'
+import NoLoad from '/snippets/next-connectors/no-load.mdx'
+
+<Support app="ETABS" versions="22" />
+
+## Install
+
+<Steps>
+  <InstallStep app="ETABS" />
+</Steps>
+
+<Warning>
+  The installer makes **Speckle Next** the only plug-in registered in ETABS. To use another plug-in
+  again, add it under **Tools** > **Add/Show Plugins**.
+</Warning>
+
+The installer adds the connector to the ETABS versions that are on your computer at that moment.
+After you install another ETABS version, uninstall **Speckle Next for ETABS** and install it again.
+
+## Open and sign in
+
+<Steps>
+  <Step title="Open the pane">
+    Start ETABS and select **Tools** > **Speckle Next**. The pane opens in its own window.
+  </Step>
+  <SignInStep app="ETABS" />
+</Steps>
+
+## Publish
+
+<FirstPublish app="ETABS" button="Save & publish" />
+
+ETABS does not tell the pane whether a model has unsaved changes. The button is always **Save &
+publish**, and the pane saves the model before every publish.
+
+The link to the document is kept on your computer, by the path of the model, not inside the `.edb`
+file. A model that you move, rename or copy shows **Not on Speckle yet**. To keep publishing to the
+same document, select **Add it as a version of an existing document instead** and choose it.
+
+The whole model is published: there are no publish settings for ETABS.
+
+### Publish the analysis results
+
+ETABS saves analysis results beside the model, in a `.msh` file and `.Y` files with the same name
+as the model. The pane uploads these result files with the `.edb`, and the card shows **with result
+files** after the publish. A model that was not analysed has no result files and publishes without
+them.
+
+A locked model that has result files is published as it was last saved. The pane does not save it
+again, because saving an analysed model in ETABS deletes its result files.
+
+<Warning>
+  Publishing the result files needs a connector version later than 0.2.1. Version 0.2.1 uploads only
+  the `.edb`, and it saves the model before every publish, also when the model is locked.
+</Warning>
+
+The result files are left out when they are over the size the server takes. The card then shows
+**analysis results left out: over the size the server takes**, and the model is published without
+them. The limits are:
+
+- Each result file can be up to 128 MiB.
+- The `.edb` and its result files together can be up to 640 MiB.
+- A publish can include up to 100 result files.
+
+The server currently converts analysis results only for a model saved by ETABS 22.4.0. A model
+saved by another ETABS version that the server can convert is published without its results, also
+when the result files are uploaded.
+
+## Load
+
+<NoLoad app="ETABS" />
+
+## Work on issues
+
+<Issues app="ETABS" />
+
+- **Locate in ETABS** selects the frames, shells and joints of the issue. It does not move the view.
+- The connector does not apply change requests in ETABS.
