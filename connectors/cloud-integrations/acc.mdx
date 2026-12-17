@@ -132,8 +132,8 @@ most data for analytics and dashboards.
 To sync only part of the model, change the publish method:
 
 - **By View**: enter a view name to sync only the host's elements visible in that view. The name
-  must match a view in the host file exactly (case-sensitive). Linked Revit models are still
-  included in full. Once you enter a view, you can also choose to append rooms, areas, or both.
+  must match a view in the host file exactly (case-sensitive). A linked Revit model that this view
+  hides is left out. Once you enter a view, you can also choose to append rooms, areas, or both.
 - **By Category**: pick the Revit categories to sync.
 
 <Warning>
@@ -156,6 +156,13 @@ Sync only the host Revit file: its linked Revit models come with it. Each run co
 the models it links into **one version of one Speckle model**, the host's. Under each Revit file,
 **Linked models** shows how many links the sync converts, and **Choose** lets you leave some out.
 
+With **By View**, a linked model hidden in that view is left out. The view hides it when the Revit
+Links category is turned off, the link's workset is hidden, the link is hidden in the view, or it
+is unticked in **Visibility/Graphics** → **Revit Links**, for the type or for that instance. A view
+template supplies those settings when it controls them. A link nested under a hidden link is left
+out with it. View filters do not apply to links yet. A link you leave out under **Linked models**
+is left out whether or not the view shows it.
+
 Speckle finds cloud model links through Forma Data Management, and local links by looking for the
 linked files by name in the project. See [Linked Revit models](/connectors/revit/linked-models) for
 choosing links, which version of each link is converted, and how local links are found. To turn
@@ -163,8 +170,10 @@ links off on many syncs at once, see
 [Turn off linked Revit models on many ACC syncs](/developers/api/guides/updating-syncs#turn-off-linked-revit-models-on-many-acc-syncs).
 
 A link that cannot be fetched does not fail the sync: the host converts with the links that remain.
-To see which links a version includes, open the version in the viewer and check **Linked files** on
-the [Health](/3d-viewer/exploration#model-health) panel.
+With **By View**, a link the view hides is left out as well. To see which links a version includes,
+open the version in the viewer and check **Linked files** on the
+[Health](/3d-viewer/exploration#model-health) panel. The panel lists the links. It does not say
+whether a missing link was hidden by the view or could not be fetched.
 
 ## AVEVA Review files
 
@@ -240,10 +249,11 @@ page, you can remove picked files but not add them; open **Integrations** → **
   </Accordion>
   <Accordion title="Why is a linked model missing from my version?">
     Check the viewer's [Health](/3d-viewer/exploration#model-health) panel for which links were left
-    out. Common causes: you left it out under **Linked models**; it isn't a Revit file; it's a local
-    link whose file isn't in the project, or whose name matches more than one file; or the Autodesk
-    account connected to the integration can't open it. Fix the cause, then select **Trigger now** on
-    the host's sync. See [Linked Revit models](/connectors/revit/linked-models).
+    out. Common causes: with **By View**, the view hides it; you left it out under **Linked models**;
+    it isn't a Revit file; it's a local link whose file isn't in the project, or whose name matches
+    more than one file; or the Autodesk account connected to the integration can't open it. Fix the
+    cause, then select **Trigger now** on the host's sync. See
+    [Linked Revit models](/connectors/revit/linked-models).
   </Accordion>
   <Accordion title="What if my sync fails?">
     Common causes include file access issues, authorization problems, or unsupported file formats. Check that:
