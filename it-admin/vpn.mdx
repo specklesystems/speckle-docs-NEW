@@ -1,0 +1,75 @@
+---
+title: 'Configure a VPN for Speckle'
+sidebarTitle: 'VPN and proxy'
+description: 'Allow Speckle through a VPN or secure web gateway so sign-in, model load, and publish keep working.'
+---
+
+A VPN or secure web gateway can block model load and publish while sign-in still works. Sign-in uses `app.speckle.systems`. Model files use `*.digitaloceanspaces.com` on a separate connection. A rule that covers only the Speckle app host leaves load and publish broken.
+
+Keep the VPN on, and leave TLS inspection on. The C# connectors trust the operating system certificate store, so they accept the certificate your gateway presents when your inspection CA is installed there. Individuals have turned inspection off on their own machines. A company has not agreed to turn it off for Speckle.
+
+The same block can happen when someone turns a VPN on, and when a gateway is always on. Speckle traffic has to reach the hosts below from the browser and from desktop applications.
+
+## Allow Speckle through the VPN
+
+Use this when Speckle traffic must stay on the VPN.
+
+The full domain list is [Firewall and network requirements](/it-admin/setup#firewall-and-network-requirements). These hosts are the ones a VPN usually misses:
+
+- `app.speckle.systems` for the web app, the API, and sign-in
+- `*.speckle.systems` and `*.speckle.dev` for connectors, downloads, and update checks
+- `*.digitaloceanspaces.com` for model files and uploads
+
+<Steps>
+  <Step title="Allow the domains">
+    Allow outbound HTTPS on port 443 to those hosts, by domain name. `app.speckle.systems` is served
+    by Cloudflare, so its IP addresses change and an IP allowlist goes stale.
+  </Step>
+  <Step title="Leave TLS inspection on">
+    Install your inspection CA for the machine or the user. The C# connectors, such as Revit and
+    Rhino, use the operating system certificate store and then accept the certificate the gateway
+    presents. Do not turn inspection off for them.
+  </Step>
+  <Step title="Include desktop applications">
+    Apply the rule to every application, not only browsers. Connectors run inside the host
+    application, such as Revit or Rhino.
+  </Step>
+  <Step title="Allow WebSocket on 443">
+    Allow secure WebSocket connections to `app.speckle.systems`. The web app uses them for live
+    updates, and the Power BI 3D visual uses them to stream geometry.
+  </Step>
+</Steps>
+
+If the VPN forces an HTTP proxy, set that proxy on the operating system and allow the same domains through it. A proxy that exists only in the browser does not apply to connectors.
+
+<Warning>
+  A client that does not use the operating system certificate store reports `certificate verify
+  failed` or `unable to get local issuer certificate` when it meets your inspection certificate.
+  Install the inspection CA where that client looks, or bypass the tunnel for that client.
+</Warning>
+
+## Bypass Speckle on the tunnel
+
+Use this when a client cannot trust your inspection CA, and you cannot install that CA for it.
+
+Exclude the domains above from the tunnel, including `*.digitaloceanspaces.com`. Traffic to those hosts uses the normal internet path and skips the VPN's inspection.
+
+## Confirm models load
+
+Connect the VPN, open a project in the browser, and wait until the model is on screen. Then publish or load a small model from a connector.
+
+You should see the model in the browser, and the connector should finish the publish or load. A successful sign-in is not the check.
+
+<Note>
+  On a self-hosted server, apply the same rules to your server domain and to the object storage host
+  that server uses. See [Self-hosted servers](/it-admin/setup#self-hosted-servers).
+</Note>
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="What if policy requires Speckle to stay on the VPN?">
+    Follow [Allow Speckle through the VPN](#allow-speckle-through-the-vpn). Leave TLS inspection on.
+    Bypass the tunnel only for a client that cannot trust your inspection CA.
+  </Accordion>
+</AccordionGroup>
