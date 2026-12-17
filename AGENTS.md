@@ -72,6 +72,34 @@ Tracked sources: this file, `agents/skills/<name>/SKILL.md`, `docs/agents/`, the
 
 <!-- Duplicated from the atlas checkout root AGENTS.md by atlas/scripts/sync-agents.py for clients that stop at this repo's git root (Codex, Grok). Edit the atlas copy. -->
 
+# Change review: two review models, one risk check
+
+A repo is in scope when it has the GitHub repo property `sdlc-scope`. The value names its review model, `standard` or `risk-based`:
+
+```sh
+gh api repos/{owner}/{repo}/properties/values --jq '.[] | select(.property_name == "sdlc-scope") | .value'
+```
+
+A successful call with no output means the repo is out of scope, and the rest of this section does not apply. A failed call means the scope is unknown: tell the person, and follow this section as if the repo were in scope.
+
+In a repo in scope, the default branch and every `hotfix-*` branch are protected. GitHub's branch rules ask on their own for every required check (`risk-check`, `secret-scan / scan`, the repo's own CI), every review thread resolved, and an `engineering` approval for a change under `.github/`. So a passing `risk-check` does not mean the merge is allowed: read the merge requirements separately (`gh pr view <n> --json mergeStateStatus,reviewDecision`). The `risk-check` status itself checks:
+
+- **A color for the last commit**, from `/approver`, raised to the floors of `.github/risk-floors.yml`, and the approvals of the last commit that the color needs (the table below). The `pr` skill starts a run after every push. Skip it only when the `risk-check` status of the head starts with `green:`; the check decides that for copies of merged commits (`dev` into `main` only where `dev` itself requires `risk-check`) and Dependabot updates of dependency files. A pull request from a fork needs no color.
+- **The code review line.** The description ends with `Reviewed at <commit>` from the `pr` skill, for the newest commit; merge commits from the base branch after it need no new line. A pull request from a fork, or one the check colored `green:`, needs none. When the status says it cannot trace the line or the copies (more than 20 commits after the named one, or a hotfix of more than 20 picked commits), review again and name the current head.
+
+Who must approve the last commit. In a standard repo the ruleset does not count an approval from whoever pushed the last commit, so ask an engineer who is neither the author nor that person.
+
+| Pull request | `standard` | `risk-based` |
+|---|---|---|
+| Green or yellow | One engineer other than the author and the last pusher | Nobody |
+| Red | One engineer other than the author and the last pusher | One engineer other than the author |
+| From a fork | At least one engineer | At least one engineer |
+| Red, opened by a bot or by somebody without write access, from a fork or not | Two engineers | Two engineers |
+
+**Emergency.** An urgent fix with no reviewer gets the `emergency` label and its reason on the pull request. In a risk-based repo the label lets a red change merge. In a standard repo the approval rule still stands, so an org owner also sets it aside on that pull request. At the merge the risk check adds `review-after-merge`. An approval of the head commit from engineers other than the author removes it: at least the count the branch rules require, at least one, and two for a red change from a bot or an outside author. Ask within 3 working days: a deadline for people, not a timer in the check. The `emergency` label does nothing on a pull request from a fork or on a change under `.github/`.
+
+**Closing run.** Before the merge question, the session asks for one closing `/approver` run, as the `pr` skill says, unless one of its exceptions holds: the risk check colored the pull request itself, the pull request already had a closing run, or the latest run is a full run for the current head. The risk check does not ask for it, so the session owns this step.
+
 # Code comments: decision significance only
 
 Write a comment only when it states a decision or constraint the code
