@@ -43,6 +43,9 @@ see [Speckle's new data model](/workspaces/data-model-migration).
   <Card title="Firewall Requirements" icon="shield" href="#firewall-and-network-requirements">
     Network and firewall configuration requirements
   </Card>
+  <Card title="VPN and proxy" icon="globe" href="/it-admin/vpn">
+    Keep model load and publish working through a VPN
+  </Card>
   <Card title="Email Deliverability" icon="envelope" href="#email-deliverability-ip-allowlisting">
     IP allowlisting for system emails
   </Card>
@@ -238,7 +241,7 @@ WebSocket (for real-time features):
 File storage:
 
 - Publishing and loading models, and file uploads, use presigned URLs on `*.digitaloceanspaces.com` (for example `ams3.digitaloceanspaces.com`). Connectors and browsers connect to these hosts directly, not through `app.speckle.systems`. If you encounter issues, ensure `app.speckle.systems` and `*.digitaloceanspaces.com` are fully allowlisted.
-- If your network inspects or re-signs HTTPS traffic (TLS/SSL inspection, common with VPNs and secure web gateways), exclude these domains from inspection. Allowlisting alone is not enough. The usual symptom is that a connector signs in and lists projects, but publishing or loading fails with `certificate verify failed`.
+- TLS inspection can stay on. The C# connectors use the operating system certificate store and accept your inspection certificate when that CA is installed there. A client that does not use that store fails with `certificate verify failed`. See [Configure a VPN for Speckle](/it-admin/vpn).
 
 ### Self-hosted servers
 
@@ -326,6 +329,7 @@ Depending on your environment, the IP ranges may need to be added to:
 
 ### Related documentation
 
+- [Configure a VPN for Speckle](/it-admin/vpn)
 - [Connector Installation (User Guide)](/connectors/installation)
 - [Manual Connector Installation](/connectors/manual-installation/introduction)
 - [Connector Updates](/it-admin/connector-updates) (choosing a target version, host support, known conflicts)
@@ -366,8 +370,10 @@ Depending on your environment, the IP ranges may need to be added to:
 </Accordion>
 
 <Accordion title="Do connectors work behind a corporate proxy?">
-  Connectors support HTTP proxies configured at the system level. Ensure proxy settings allow HTTPS
-  connections to `app.speckle.systems`. Authentication may require interactive browser sessions.
+  Yes. Set the HTTP proxy on the operating system, and allow the [required
+  domains](#required-domains), including `*.digitaloceanspaces.com`. A proxy set only in the browser
+  does not cover connectors. Authentication may require an interactive browser session. See
+  [Configure a VPN for Speckle](/it-admin/vpn).
 </Accordion>
 
 <Accordion title="What if we block WebSocket connections?">
