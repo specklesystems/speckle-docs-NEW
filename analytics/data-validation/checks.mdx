@@ -125,13 +125,14 @@ First visit to results can lag when many rules, models, or deep history enqueue 
 
 ## Rule structure in checks
 
-Each rule is filters plus one assertion.
+Each rule has a scope, which selects objects, and one check, which those objects pass or fail. Every
+scope row and the check can hold a single condition or a [group of conditions](#combine-conditions).
 
 | Component       | Description                                                                                     |
 | --------------- | ----------------------------------------------------------------------------------------------- |
 | `WHERE`         | Filter scope of objects evaluated by the rule                                                   |
-| `AND`           | Optional additional filters within the same scope                                               |
-| `CHECK`         | Final validation assertion                                                                      |
+| `AND`           | Optional further scope rows. An object must match every row                                     |
+| `CHECK`         | What an object must satisfy to pass: one condition or one group                                 |
 | Property path   | Target property (`category`, `properties.Parameters.…`)                                         |
 | Predicate       | Comparison operator (see [Predicates and matching](#predicates-and-matching))                   |
 | Value           | Reference value for the predicate                                                               |
@@ -148,8 +149,6 @@ not turn the existing check into a filter.
 An unsaved draft from before 2026.9 that still carries the earlier default filter loses it when
 you reopen the draft. Saved checks keep it; see the warning below.
 
-<Warning>One terminal `CHECK` per rule—extra assertions belong in extra rules.</Warning>
-
 <Warning>
   A check saved before your project used the 2026.9 data format can return no objects: preview shows
   empty counts and an empty object table. The check still carries the earlier object filter. Select
@@ -158,6 +157,94 @@ you reopen the draft. Saved checks keep it; see the warning below.
 </Warning>
 
 {/* IMAGE_PLACEHOLDER: Check editor — empty global scope, rule sentences, preview counts. */}
+
+## Combine conditions
+
+<Frame>
+  <img
+    src="/images/analytics/data-validation/checks/condition-menu.png"
+    alt="Menu open on the check condition NominalDiameter must be present, listing Add alternative (or), Add requirement (and) and Negate (not)"
+  />
+</Frame>
+
+Group conditions when one rule needs "or", "and" or "not" logic, for example a door that must have a
+fire rating or be marked as exempt.
+
+<Steps>
+  <Step title="Open the condition's menu">
+    Select **…** next to a condition in the scope or the check.
+  </Step>
+  <Step title="Choose how to combine">
+    Select **Add alternative (or)** to accept either condition, or **Add requirement (and)** to
+    require both.
+  </Step>
+  <Step title="Fill in the new condition">
+    Pick its property, operator and value, then select the check mark (**Done editing**).
+  </Step>
+</Steps>
+
+You should see both conditions in one box, with **Any of** or **All of** above them. On a scope row,
+the second option is **Add condition (and)**. It adds another scope row instead of a group, because
+scope rows already combine with "and".
+
+<Frame>
+  <img
+    src="/images/analytics/data-validation/checks/any-of-group.png"
+    alt="Rule scoped to objects with a Length, whose check is an Any of group holding Dim A is present and NominalDiameter is present, with + Condition below them"
+  />
+</Frame>
+
+Change the menu at the top of the group to set how its conditions combine:
+
+| Group          | An object matches when                   |
+| -------------- | ---------------------------------------- |
+| **All of**     | It matches every condition               |
+| **Any of**     | It matches at least one condition        |
+| **None of**    | It matches no condition                  |
+| **Not all of** | It fails to match at least one condition |
+
+Select **+ Condition** to add to the group. To put a group inside another, use the **…** menu on a
+condition in the group. The editor builds groups up to two levels deep.
+
+To take a group apart, open its own **…** menu and select **Ungroup**. The option is unavailable when
+removing the group would change what the rule tests.
+
+<Note>
+  Finish or remove every condition in a group before you run the check. An unfinished group blocks
+  the preview, and a saved check skips that rule.
+</Note>
+
+<Tip>
+  A grouped check gives one pass rate for the whole group. Use separate rules when you want a result
+  for each requirement. To accept several values of one property, use **In list** instead of a
+  group.
+</Tip>
+
+### Negate a condition
+
+<Frame>
+  <img
+    src="/images/analytics/data-validation/checks/negated-condition.png"
+    alt="Check condition labelled not, reading Rebar mark contains TEMP, with the note Elements with no Rebar mark pass and the button Fail elements with no Rebar mark"
+  />
+</Frame>
+
+Select **…**, then **Negate (not)**, to match objects that do not meet the condition. The condition
+shows a **not** label. Select **Remove negation** in the same menu to undo it.
+
+<Warning>
+  Objects without the property pass a negated check. For example, "not Rebar mark contains TEMP"
+  passes an object that has no Rebar mark.
+</Warning>
+
+The editor says so under the condition, for example **Elements with no Rebar mark pass.** To fail
+those objects, select the button beside the note, such as **Fail elements with no Rebar mark**. On a
+scope row, the rule covers objects without the property unless you select the button there, such as
+**Skip elements with no Rebar mark**. The note does not appear when the rule's scope already requires
+the property.
+
+**None of** and **Not all of** groups also match objects because a property is missing. **Not equals**
+does not: an object without the property fails it.
 
 ## Thresholds and status
 
@@ -294,6 +381,8 @@ paths.
   noisy.
 - Naming convention: `CHECK` `name` **Matches** `W-*`. In regex mode use `^W-.*` so characters
   after the prefix still match.
+- Rated or exempt: `CHECK` **Any of** fire-rating path **Exists**, `Comments` **Equals** `Exempt`.
+- No temporary names: `CHECK` **not** `name` **Contains** `TEMP`.
 - Consistency: `CHECK` one path **Equals property** against another path on the same object.
 
 ## Checks against related objects
@@ -335,9 +424,10 @@ example hosts whose category is Walls. Those filters run on the related object. 
 
 ### When there is no related object
 
-A subject with no related object **fails** a check that reads that binding. If a door with no
-host should be not applicable instead of a fail, add a scope condition that the related path
-exists (for example `@host` is present) before the check.
+A subject with no related object **fails** a check that reads that binding, unless the check is
+[negated](#negate-a-condition). If a door with no host should be not applicable instead of a fail,
+add a scope condition that the related path exists (for example `@host` is present) before the
+check.
 
 Examples you can author:
 
@@ -428,6 +518,11 @@ Select the **Σ** subject, then **Edit with AI** to describe the change to the a
 SQL** to change it yourself. When you edit by hand, you can change the description, the unit, and
 the SQL.
 
+<Note>
+  **Edit with AI** is not available in a rule that has a group or a negated condition, because the
+  assistant cannot change those rules. Use **Edit SQL** instead.
+</Note>
+
 Select **Preview** to run the edited SQL in its rule. The preview shows the range of values, how
 many objects it checked, and how many have no value. **Apply** stays disabled until the preview has
 run on exactly the current SQL, no object has more than one value, and you confirm the description
@@ -439,14 +534,17 @@ and unit still match.
 </Note>
 
 When you open a failing rule in results, the object table adds a first column with each failing
-object's value against the rule, for example `22.5, expected ≤ 20`.
+object's value against the rule, for example `22.5, expected ≤ 20`. The column does not appear when
+the check is a group or is negated.
 
 ### When there is no value or more than one
 
 An object whose inputs are missing, or do not parse (a type name like `Custom beam`), has **no
-value**. A scope condition on the computed value drops it, and the check fails it. The object table
-shows `no value, expected ≤ 20`. To treat those objects as not applicable, ask the assistant to
-check only objects where the value can be calculated.
+value**. A scope condition on the computed value drops it, and the check fails it. A
+[negated](#negate-a-condition) condition does the opposite: it keeps the object in scope, or passes
+it in the check. The object table shows `no value, expected ≤ 20` for a failure. To treat those
+objects as not applicable, ask the assistant to check only objects where the value can be
+calculated.
 
 The calculation must give one value per object. When it gives more than one for any object the rule
 checks, the rule shows **ERROR** with a message such as `3 objects have more than one computed
