@@ -68,6 +68,35 @@ One topical check can own many rules (e.g. fire ratings on walls/doors/windows) 
 stay rule-level inspectable—use **Add rule**, one requirement per rule, per-rule **Run**,
 duplicate when scopes match.
 
+### Turn a rule off
+
+To stop running a rule without deleting it, open its settings and turn off **Enabled**. The rule
+stays in the check, marked **OFF**, and is left out of previews, scores and results. On a saved
+check, this takes effect when you select **Update check**.
+
+While any rule is off, each rule's header also shows a power button that turns that rule on or off.
+
+### Filter the rules list
+
+{/* IMAGE_PRERELEASE: main@6d5f5e26c1 — recheck against the released UI. */}
+
+<Frame>
+  <img
+    src="/images/analytics/data-validation/checks/rules-list-filtered.png"
+    alt="Validation Rules list with the All Statuses and priority filters in its header, the priority filter set to High and Med, 5 rules shown and 1 hidden with Show all, and a rule marked OFF"
+  />
+</Frame>
+
+In a long check, filter the list to find the rules you want to work on:
+
+- **All Priorities** appears once a rule is set to High or Low. While it is narrowed, `info` rules
+  are hidden, because they have no priority.
+- **All Statuses** appears while a rule is off. Use it to list only enabled or only disabled rules.
+
+A line above the rules counts how many are shown and hidden. Select **Show all** to clear both
+filters. Filters change only what the list shows: hiding a rule does not
+turn it off or remove it from the check.
+
 ## Operate checks over time
 
 A saved check runs on the recent versions of its tracked models, then again on each new version.
@@ -82,9 +111,8 @@ To rename a check, change its description or delete it, select **Edit** instead.
 
 ### Read results over time
 
-The trend chart appears once a check has more than one result. Expanded rule rows expose `WHERE` →
-`CHECK`
-counts when a filter swallowed your elements prematurely.
+The trend chart appears once a check has more than one result. Expanded rule rows show the count
+at each step from `WHERE` to `CHECK`, so you can see which filter removed your elements.
 
 Layouts: [What you see on the
 page](/analytics/data-validation/viewing-results#what-you-see-on-the-page). Ordering:
@@ -99,15 +127,16 @@ First visit to results can lag when many rules, models, or deep history enqueue 
 
 Each rule is filters plus one assertion.
 
-| Component       | Description                                                                   |
-| --------------- | ----------------------------------------------------------------------------- |
-| `WHERE`         | Filter scope of objects evaluated by the rule                                 |
-| `AND`           | Optional additional filters within the same scope                             |
-| `CHECK`         | Final validation assertion                                                    |
-| Property path   | Target property (`category`, `properties.Parameters.…`)                       |
-| Predicate       | Comparison operator (see [Predicates and matching](#predicates-and-matching)) |
-| Value           | Reference value for the predicate                                             |
-| Report severity | `error` or `info` (`info` does not drive the overall check score)             |
+| Component       | Description                                                                                     |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| `WHERE`         | Filter scope of objects evaluated by the rule                                                   |
+| `AND`           | Optional additional filters within the same scope                                               |
+| `CHECK`         | Final validation assertion                                                                      |
+| Property path   | Target property (`category`, `properties.Parameters.…`)                                         |
+| Predicate       | Comparison operator (see [Predicates and matching](#predicates-and-matching))                   |
+| Value           | Reference value for the predicate                                                               |
+| Report severity | `error` or `info` (`info` does not drive the overall check score)                               |
+| Priority        | `High`, `Medium` or `Low`, for `error` rules only (see [Set rule priority](#set-rule-priority)) |
 
 ## Default scope
 
@@ -149,6 +178,30 @@ Only **`error`** severity rules contribute to the overall check score. **`info`*
 evaluate and appear in results, but they do not change the aggregate pass rate.
 
 Interpret outcomes on [Viewing Results](/analytics/data-validation/viewing-results).
+
+## Set rule priority
+
+Give `error` rules a priority so that the failures that matter most come first in the results. Each
+one is **High**, **Medium** (the default) or **Low**. Priority does not change the score, and `info`
+rules have none.
+
+{/* IMAGE_PRERELEASE: main@6d5f5e26c1 — recheck against the released UI. */}
+
+<Frame>
+  <img
+    src="/images/analytics/data-validation/checks/rule-settings-priority.png"
+    alt="Rule settings open on a rule, with the Enabled switch on, Priority set to High and empty per-rule thresholds, and High and Med labels in the rule headers"
+  />
+</Frame>
+
+To set it, open the rule's settings and choose a **Priority**.
+
+Once any rule is High or Low, every `error` rule shows its priority in its header, as **High**,
+**Med** or **Low**. Select the label to change it to the next one.
+
+To set priorities on a check you already saved, [edit the check](#edit-a-saved-check). To see how
+priority changes the results, go to [Find the most important
+failures](/analytics/data-validation/viewing-results#find-the-most-important-failures).
 
 ## Predicates and matching
 
@@ -454,7 +507,8 @@ Run preview before save so you catch false positives before history is recorded.
   </Accordion>
   <Accordion title="Can rules inside one check be reordered?">
     Rule order follows how rules were authored and saved. Reordering is not supported yet, so
-    duplicate or recreate is the fallback when order matters for review.
+    duplicate or recreate is the fallback when order matters for review. To list the most important
+    failures first in the results, [set rule priority](#set-rule-priority).
   </Accordion>
   <Accordion title="What is the difference between preview and saving a check?">
     Preview runs against the current session model/version and is not persisted after you leave.
