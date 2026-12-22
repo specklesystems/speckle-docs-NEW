@@ -4,32 +4,14 @@ sidebarTitle: 'Checks'
 description: 'Author and run Validation Checks with WHERE/CHECK logic in Data Validation.'
 ---
 
-<Warning>
-  Current limitation:
-
-After you save a check, you can edit its name and description, or delete it. Tracked
-models, rules, predicates, and trigger mode stay frozen. For different behaviour, create a
-new check.
-
-</Warning>
-
-Use this page for **Validation Check** authoring and execution.
+Write a **Validation Check** to test models against your own rules, preview it on real data, then
+save it to run on every new version.
 
 <Info>
   Checks are executable validation definitions tied to tracked models. They run against versions in
   the data format introduced in 2026.9; see [Data
   Validation](/analytics/data-validation/overview#versions-you-can-run-against).
 </Info>
-
-<Note>
-  Checks can be defined and run against models in a project. Editing an
-  existing check is limited to name and description until model scope, rules, and trigger
-  mode become editable.
-
-Feedback welcome on expected **versioning behavior** for checks (for example: mutable
-checks vs immutable versions or forks).
-
-</Note>
 
 ## Run a first check
 
@@ -75,7 +57,7 @@ then tune predicates if needed.
 - **COBie** — worksheet fields map to rules. Typical outcomes are sheet-scoped **Exists** checks
   and pick-list **In list** assertions. Optional fields often arrive as **`info`** severity so they
   do not drive the overall score. Unusual columns or macro-heavy sheets can lose fidelity, so
-  verify property paths, severities, and messages.
+  verify property paths and severities.
 - **Speckle** — JSON, TSV, or CSV exports from dashboards and related tooling. Supported dashboard
   predicates map to Data Validation operators; unsupported negations (not exists, not in list,
   does not contain) are skipped, and dashboard **warning** severity becomes **`info`**.
@@ -86,13 +68,51 @@ One topical check can own many rules (e.g. fire ratings on walls/doors/windows) 
 stay rule-level inspectable—use **Add rule**, one requirement per rule, per-rule **Run**,
 duplicate when scopes match.
 
+### Turn a rule off
+
+To stop running a rule without deleting it, open its settings and turn off **Enabled**. The rule
+stays in the check, marked **OFF**, and is left out of previews, scores and results. On a saved
+check, this takes effect when you select **Update check**.
+
+While any rule is off, each rule's header also shows a power button that turns that rule on or off.
+
+### Filter the rules list
+
+{/* IMAGE_PRERELEASE: main@6d5f5e26c1 — recheck against the released UI. */}
+
+<Frame>
+  <img
+    src="/images/analytics/data-validation/checks/rules-list-filtered.png"
+    alt="Validation Rules list with the All Statuses and priority filters in its header, the priority filter set to High and Med, 5 rules shown and 1 hidden with Show all, and a rule marked OFF"
+  />
+</Frame>
+
+In a long check, filter the list to find the rules you want to work on:
+
+- **All Priorities** appears once a rule is set to High or Low. While it is narrowed, `info` rules
+  are hidden, because they have no priority.
+- **All Statuses** appears while a rule is off. Use it to list only enabled or only disabled rules.
+
+A line above the rules counts how many are shown and hidden. Select **Show all** to clear both
+filters. Filters change only what the list shows: hiding a rule does not
+turn it off or remove it from the check.
+
 ## Operate checks over time
 
-Saving locks rules to tracked models—later versions rerun the same predicates without redoing ad-hoc spreadsheets.
+A saved check runs on the recent versions of its tracked models, then again on each new version.
 
-Manual vs auto trigger matches how tightly you gate runs. Charts need repeated runs—the
-first save is often your baseline-only pass. Expanded rule rows expose `WHERE` → `CHECK`
-counts when a filter swallowed your elements prematurely.
+### Edit a saved check
+
+To change a check's rules, thresholds or tracked models, open it and select **Edit rules**. Make
+your changes, then select **Update check**. The check runs again on the latest version of each
+tracked model; earlier results stay in its history.
+
+To rename a check, change its description or delete it, select **Edit** instead.
+
+### Read results over time
+
+The trend chart appears once a check has more than one result. Expanded rule rows show the count
+at each step from `WHERE` to `CHECK`, so you can see which filter removed your elements.
 
 Layouts: [What you see on the
 page](/analytics/data-validation/viewing-results#what-you-see-on-the-page). Ordering:
@@ -107,16 +127,16 @@ First visit to results can lag when many rules, models, or deep history enqueue 
 
 Each rule is filters plus one assertion.
 
-| Component       | Description                                                                   |
-| --------------- | ----------------------------------------------------------------------------- |
-| `WHERE`         | Filter scope of objects evaluated by the rule                                 |
-| `AND`           | Optional additional filters within the same scope                             |
-| `CHECK`         | Final validation assertion                                                    |
-| Property path   | Target property (`category`, `properties.Parameters.…`)                       |
-| Predicate       | Comparison operator (see [Predicates and matching](#predicates-and-matching)) |
-| Value           | Reference value for the predicate                                             |
-| Report severity | `error` or `info` (`info` does not drive the overall check score)             |
-| Message         | Human-facing explanation for failed outcomes                                  |
+| Component       | Description                                                                                     |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| `WHERE`         | Filter scope of objects evaluated by the rule                                                   |
+| `AND`           | Optional additional filters within the same scope                                               |
+| `CHECK`         | Final validation assertion                                                                      |
+| Property path   | Target property (`category`, `properties.Parameters.…`)                                         |
+| Predicate       | Comparison operator (see [Predicates and matching](#predicates-and-matching))                   |
+| Value           | Reference value for the predicate                                                               |
+| Report severity | `error` or `info` (`info` does not drive the overall check score)                               |
+| Priority        | `High`, `Medium` or `Low`, for `error` rules only (see [Set rule priority](#set-rule-priority)) |
 
 ## Default scope
 
@@ -132,17 +152,18 @@ you reopen the draft. Saved checks keep it; see the warning below.
 
 <Warning>
   A check saved before your project used the 2026.9 data format can return no objects: preview shows
-  empty counts and an empty object table. The stored rule still uses the earlier object filter,
-  which the editor does not show, so you cannot clear it in place. Create a new check, run preview,
-  then save.
+  empty counts and an empty object table. The check still carries the earlier object filter. Select
+  **Edit rules**, open **Ruleset settings** above the rules, and remove the `speckle_type` filter
+  under **Scope**. Run preview, then select **Update check**.
 </Warning>
 
 {/* IMAGE_PLACEHOLDER: Check editor — empty global scope, rule sentences, preview counts. */}
 
 ## Thresholds and status
 
-Rates map through thresholds. You set a global pass (and optional warn) threshold when saving,
-and you can override thresholds per rule in authoring.
+Thresholds turn a pass rate into a status. Set the pass threshold, and optionally a warn threshold,
+for the whole check in **Ruleset settings** above the rules. Override them for one rule in that
+rule's settings.
 
 | Setting           | Effect                                                      |
 | ----------------- | ----------------------------------------------------------- |
@@ -157,6 +178,30 @@ Only **`error`** severity rules contribute to the overall check score. **`info`*
 evaluate and appear in results, but they do not change the aggregate pass rate.
 
 Interpret outcomes on [Viewing Results](/analytics/data-validation/viewing-results).
+
+## Set rule priority
+
+Give `error` rules a priority so that the failures that matter most come first in the results. Each
+one is **High**, **Medium** (the default) or **Low**. Priority does not change the score, and `info`
+rules have none.
+
+{/* IMAGE_PRERELEASE: main@6d5f5e26c1 — recheck against the released UI. */}
+
+<Frame>
+  <img
+    src="/images/analytics/data-validation/checks/rule-settings-priority.png"
+    alt="Rule settings open on a rule, with the Enabled switch on, Priority set to High and empty per-rule thresholds, and High and Med labels in the rule headers"
+  />
+</Frame>
+
+To set it, open the rule's settings and choose a **Priority**.
+
+Once any rule is High or Low, every `error` rule shows its priority in its header, as **High**,
+**Med** or **Low**. Select the label to change it to the next one.
+
+To set priorities on a check you already saved, [edit the check](#edit-a-saved-check). To see how
+priority changes the results, go to [Find the most important
+failures](/analytics/data-validation/viewing-results#find-the-most-important-failures).
 
 ## Predicates and matching
 
@@ -413,15 +458,15 @@ object. Each one reads the properties of the model the check runs on.
 ## Run a check on every submission automatically
 
 For the specific pattern of validating incoming consultant or subcontractor models against your
-standard at every milestone — author once, set **auto** trigger, and stop relying on someone to
-remember to run it — see [Validate incoming models
+standard at every milestone — author once, and stop relying on someone to remember to run it — see
+[Validate incoming models
 automatically](/workflows/validate-incoming-models-automatically).
 
 ## Best practices
 
 Tighten `WHERE` first so broad scopes do not flood triage.
 
-Write descriptive **Message** text so fix owners can act without extra clarification.
+Give each rule a descriptive name so fix owners can act without extra clarification.
 
 Run preview before save so you catch false positives before history is recorded.
 
@@ -433,9 +478,9 @@ Run preview before save so you catch false positives before history is recorded.
     Author and save checks instead. See [Project standards](/analytics/data-validation/standards).
   </Accordion>
   <Accordion title="Why does my existing check show 0 objects?">
-    The check was saved before your project moved to the 2026.9 data format, and its stored rule
-    still uses the earlier object filter. Saved checks cannot change rules in place. Create a new
-    check, run preview, then save. See [Default scope](#default-scope).
+    The check was saved before your project moved to the 2026.9 data format and still carries the
+    earlier object filter. Remove the filter with **Edit rules**, then update the check. See
+    [Default scope](#default-scope).
   </Accordion>
   <Accordion title="Should I still filter on DataObject to widen scope?">
     No. The object set is already the user-facing elements, so an empty global scope is the correct
@@ -462,11 +507,12 @@ Run preview before save so you catch false positives before history is recorded.
   </Accordion>
   <Accordion title="Can rules inside one check be reordered?">
     Rule order follows how rules were authored and saved. Reordering is not supported yet, so
-    duplicate or recreate is the fallback when order matters for review.
+    duplicate or recreate is the fallback when order matters for review. To list the most important
+    failures first in the results, [set rule priority](#set-rule-priority).
   </Accordion>
   <Accordion title="What is the difference between preview and saving a check?">
     Preview runs against the current session model/version and is not persisted after you leave.
-    Saving persists tracked models, trigger mode, thresholds, and result history.
+    Saving keeps the rules, tracked models, thresholds and result history.
   </Accordion>
   <Accordion title="How do I recover when a version update spikes unexpected failures?">
     First confirm the result used the model/version you expected, then inspect failing rules for

@@ -40,6 +40,36 @@ inspect the rule-by-rule breakdown, the light 3D viewer, and the data table.
 Threshold authoring: [Checks — Thresholds and
 status](/analytics/data-validation/checks#thresholds-and-status).
 
+## Find the most important failures
+
+{/* IMAGE_PRERELEASE: main@28c0221512 — recheck against the released UI. */}
+
+<Frame>
+  <img
+    src="/images/analytics/data-validation/viewing-results/result-high-priority-failed.png"
+    alt="Model result scoring 75% with 1 high-priority rule failed under the pass and fail counts, and a rule list that starts with a failed High rule, then a failed Med rule, then a passing High rule"
+  />
+</Frame>
+
+The author of a check can [set a priority](/analytics/data-validation/checks#set-rule-priority) of
+High, Medium or Low on its `error` rules. Once any rule is High or Low, the rule list on the check,
+on a model's result and on a public link:
+
+- labels each `error` rule **High**, **Med** or **Low**
+- lists rules at `FAIL` first, from High to Low, then all other rules, including those at `WARN`
+
+A model's result and a public link also state how many high-priority rules failed, for example
+**2 high-priority rules failed**. On a public link, each model with such a failure is marked
+**High-priority rule failed**.
+
+### Filter rules by priority
+
+Select **All Priorities** above the rule list, then untick the priorities you want to hide. The list
+shows how many rules are hidden; select **Show all** to bring them back. `info` rules have no
+priority, so they are hidden while the filter is on.
+
+The filter changes only the list. Scores and BCF exports still include every rule in the result.
+
 ## Investigate failing objects
 
 {/* IMAGE_PLACEHOLDER: Model result page — object table grouped by Level, two groups ticked, the 3D viewer isolating them with ghosted surroundings. */}
@@ -267,8 +297,7 @@ breakdown.
 Before you retune rules, confirm:
 
 1. The result used the model and version you expected.
-2. Predicates or thresholds have not changed since the baseline snapshot (create a new check
-   if you need different behaviour).
+2. The check's rules and thresholds have not been edited since the result you compare with.
 3. Failures cluster by model or timeframe (data drift) versus looking like sporadic noise.
 
 ## Check the model and version
@@ -279,14 +308,6 @@ when you compare runs, so you compare like with like.
 ## FAQ
 
 <AccordionGroup>
-  <Accordion title="Why does a rule show PENDING?">
-    `PENDING` appears when evaluation is still running in the background, or when no completed
-    evaluation exists yet for that rule/run context.
-  </Accordion>
-  <Accordion title="Can warning thresholds be customized?">
-    Yes. Warning and pass thresholds can be configured globally and per rule in the authoring flow.
-    See [Thresholds and status](/analytics/data-validation/checks#thresholds-and-status).
-  </Accordion>
   <Accordion title="Should I use latest only or history only?">
     Use both. Latest helps with immediate action; history helps with governance and trend
     confidence.
