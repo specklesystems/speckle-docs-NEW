@@ -1,0 +1,170 @@
+---
+title: Find the primary Revit design option in your own app
+sidebarTitle: Revit design options
+description: Read the design option sets of a Revit model version, tell which option is primary, and find the elements in each option, from the version's bundle files.
+---
+
+Use this guide if you build your own app on Speckle data and need to know which Revit design option
+is the primary one, for example to open a model on the scheme the project team chose.
+
+In Revit, a design option set holds alternative schemes for part of a building, and one option in
+each set is the primary. For how the 3D viewer presents them, see [Choose which Revit design option
+the viewer shows](/3d-viewer/design-options).
+
+<Note>
+  Not every published version of a Revit model carries design option data. Check for it before you
+  build on it: a version without it has no `designOptions.` rows in its [design option
+  list](#list-the-sets-and-their-primary-option).
+</Note>
+
+## Choose what to read
+
+| You need                                                         | Read                                                                                        |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Whether an element is in a primary option                        | [The properties of the element](#read-the-option-of-an-element), from the properties export |
+| Every set, its options, and its primary, including empty options | [The design option list](#list-the-sets-and-their-primary-option), from the bundle files    |
+| The elements to show or hide for the option a user picks         | [The elements in each option](#list-the-elements-in-each-option), from the bundle files     |
+
+You need a token that can read the project, and the project, model, and version IDs. [Low-code
+flows](/developers/api/guides/low-code-properties#prerequisites) covers both, and shows how to host a
+query as a function.
+
+## Read the option of an element
+
+The [properties export](/developers/api/guides/low-code-properties#call-the-properties-export-from-your-flow)
+returns these rows for an element in a design option:
+
+| `path`                                | Holds                                            |
+| ------------------------------------- | ------------------------------------------------ |
+| `properties.Design Option.Name`       | The name of the option                           |
+| `properties.Design Option.Set`        | The name of its set                              |
+| `properties.Design Option.Is Primary` | `true` when the option is the primary of its set |
+| `properties.Design Option.Id`         | The Revit element id of the option               |
+| `properties.Design Option.Set Id`     | The Revit element id of the set                  |
+
+Filter the rows to `path` equals `properties.Design Option.Is Primary` and `value_text` equals `true`.
+You should see one row per element in a primary option, with the element in `object_id`. To narrow it
+to one set, keep the elements whose `properties.Design Option.Set Id` row matches that set.
+
+Some elements have fewer rows:
+
+- An element in the main model, the part every option shares, has only the `Name` row, with the value
+  `Main Model`.
+- An element from a linked file has none of them. Treat it like the main model.
+- A part that is an object of its own, such as a run of a stair, can have none of them. It belongs to
+  the option of the element that owns it. The query in [List the elements in each
+  option](#list-the-elements-in-each-option) includes these parts.
+
+<Tip>
+  Read `Id` and `Set Id` from `value_num`. In `value_text` a number can carry a decimal part, such
+  as `1204.0`, which does not match the ids in the design option list.
+</Tip>
+
+The export has no row for an option without elements, and a primary option can be empty. To offer a
+choice of options, read the design option list as well.
+
+## List the sets and their primary option
+
+The list is in the bundle's `model` table, which the properties export does not include. The queries
+below run in [DuckDB](https://duckdb.org/install/) over five of the version's bundle files. This
+downloads them with `curl` and `jq`:
+
+```bash
+curl -sSf "https://app.speckle.systems/api/v2/projects/PROJECT_ID/models/MODEL_ID/versions/VERSION_ID/artifacts" \
+  -H "Authorization: Bearer YOUR_TOKEN" |
+  jq -r '.files[] | select(.name | test("\\.(eav\\.(model|eav|paths|objects)|envelope\\.relations)\\.parquet$")) | "\(.name) \(.url)"' |
+  while read -r name url; do curl -sSf -o "${name#*.*.}" "$url"; done
+```
+
+You should see `model.parquet`, `eav.parquet`, `paths.parquet`, `objects.parquet`, and
+`relations.parquet` in the folder.
+
+The rows of the `model` table whose `path` starts with `designOptions.` make up the list:
+
+| `path`                                                    | Value column    | Holds                                                              |
+| --------------------------------------------------------- | --------------- | ------------------------------------------------------------------ |
+| `designOptions.sets.{setId}.name`                         | `value_string`  | The name of the set                                                |
+| `designOptions.sets.{setId}.primaryOptionId`              | `value_double`  | The id of the primary option, or `0` when the set has none         |
+| `designOptions.sets.{setId}.options.{optionId}.name`      | `value_string`  | The name of the option                                             |
+| `designOptions.sets.{setId}.options.{optionId}.isPrimary` | `value_boolean` | Whether the option is the primary                                  |
+| `designOptions.scope`                                     | `value_string`  | What was published: `all`, `view` (one Revit view), or `selection` |
+
+This query returns one row per option, with its set and whether it is the primary:
+
+```sql design-options.sql
+WITH list AS (
+  SELECT split_part(path, '.', 3) AS set_id,
+         split_part(path, '.', 5) AS option_id,
+         max(value_string) FILTER (WHERE path LIKE '%.name') AS name,
+         bool_or(value_boolean) FILTER (WHERE path LIKE '%.isPrimary') AS is_primary
+  FROM read_parquet('model.parquet')
+  WHERE path LIKE 'designOptions.sets.%'
+  GROUP BY ALL
+)
+SELECT s.set_id, s.name AS set_name, o.option_id, o.name AS option_name, o.is_primary
+FROM list s
+LEFT JOIN list o ON o.set_id = s.set_id AND o.option_id <> ''
+WHERE s.option_id = ''
+ORDER BY set_name, option_name;
+```
+
+For a model with two sets, the result looks like this:
+
+| `set_id` | `set_name` | `option_id` | `option_name` | `is_primary` |
+| -------- | ---------- | ----------- | ------------- | ------------ |
+| `1200`   | Entrance   | `1204`      | Canopy        | `true`       |
+| `1200`   | Entrance   | `1207`      | Glass box     | `false`      |
+| `1300`   | Facade     | `1301`      | Curtain wall  | `true`       |
+| `1300`   | Facade     | `1305`      | Rainscreen    | `false`      |
+
+A set with no options comes back as one row with an empty `option_id`.
+
+## List the elements in each option
+
+This query returns one row per element in a design option, with the ids that match the list above. It
+follows the [`SUBELEMENT` relation](/developers/object-model/relations) (`rel = 3`) to include the
+parts an element owns:
+
+```sql option-elements.sql
+WITH RECURSIVE members AS (
+  SELECT e.object_index,
+         CAST(CAST(COALESCE(e.value_double, TRY_CAST(e.value_string AS DOUBLE)) AS BIGINT) AS VARCHAR) AS option_id
+  FROM read_parquet('eav.parquet') e
+  JOIN read_parquet('paths.parquet') p USING (path_index)
+  WHERE p.path = 'properties.Design Option.Id'
+),
+with_parts AS (
+  SELECT object_index, option_id FROM members
+  UNION
+  SELECT r.dst, w.option_id
+  FROM with_parts w
+  JOIN read_parquet('relations.parquet') r ON r.src = w.object_index AND r.rel = 3
+  WHERE r.dst NOT IN (SELECT object_index FROM members)
+)
+SELECT o.application_id AS object_id, w.option_id
+FROM with_parts w
+JOIN read_parquet('objects.parquet') o USING (object_index);
+```
+
+To show one option of a set, hide the elements of that set's other options and leave everything else
+visible. Start each set on its primary option. When a set has no primary, show all its options until
+the user picks one.
+
+## What the primary flag means
+
+- It is the option marked as primary in Revit when the version was published. Speckle records it and
+  does not choose one. If the project team changes the primary in Revit, publish a new version to
+  update it.
+- It is not the main model. The main model is everything outside the option sets, and it belongs with
+  every option.
+- It does not mean the option has elements. When `designOptions.scope` is `view` or `selection`, the
+  version holds only part of the file, so an option can be listed without its elements.
+
+## Troubleshooting
+
+| What you see                                      | What it means                                                                                                   |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| No `designOptions.` rows, or no `model.parquet`   | The Revit file has no design option sets, or the version was published without design option data.              |
+| Every option of a set has `is_primary` as `false` | The set has no primary, and its `primaryOptionId` is `0`.                                                       |
+| `curl` reports a `404`                            | The IDs are wrong, or the version was published before 2026.9 and has no bundle files.                          |
+| An option has no elements                         | It is empty in Revit, or its elements are outside the published view or selection. Check `designOptions.scope`. |
