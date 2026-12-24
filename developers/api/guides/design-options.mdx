@@ -66,13 +66,13 @@ choice of options, read the design option list as well.
 ## List the sets and their primary option
 
 The list is in the bundle's `model` table, which the properties export does not include. The queries
-below run in [DuckDB](https://duckdb.org/install/) over five of the version's bundle files. This
-downloads them with `curl` and `jq`:
+below run in [DuckDB](https://duckdb.org/install/) over five of the version's bundle files. In an
+empty folder, so files from two versions never mix, download them with `curl` and `jq`:
 
 ```bash
 curl -sSf "https://app.speckle.systems/api/v2/projects/PROJECT_ID/models/MODEL_ID/versions/VERSION_ID/artifacts" \
   -H "Authorization: Bearer YOUR_TOKEN" |
-  jq -r '.files[] | select(.name | test("\\.(eav\\.(model|eav|paths|objects)|envelope\\.relations)\\.parquet$")) | "\(.name) \(.url)"' |
+  jq -r '.files[] | select(.name | test("\\A[A-Za-z0-9_-]+\\.(eav\\.(model|eav|paths|objects)|envelope\\.relations)\\.parquet\\z")) | "\(.name) \(.url)"' |
   while read -r name url; do curl -sSf -o "${name#*.*.}" "$url"; done
 ```
 
@@ -162,9 +162,10 @@ the user picks one.
 
 ## Troubleshooting
 
-| What you see                                      | What it means                                                                                                   |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| No `designOptions.` rows, or no `model.parquet`   | The Revit file has no design option sets, or the version was published without design option data.              |
-| Every option of a set has `is_primary` as `false` | The set has no primary, and its `primaryOptionId` is `0`.                                                       |
-| `curl` reports a `404`                            | The IDs are wrong, or the version was published before 2026.9 and has no bundle files.                          |
-| An option has no elements                         | It is empty in Revit, or its elements are outside the published view or selection. Check `designOptions.scope`. |
+| What you see                                      | What it means                                                                                                                                     |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No `designOptions.` rows, or no `model.parquet`   | The Revit file has no design option sets, or the version was published without design option data.                                                |
+| Every option of a set has `is_primary` as `false` | The set has no primary, and its `primaryOptionId` is `0`.                                                                                         |
+| `curl` reports a `401` or `403`                   | The token is missing, expired, or can't read this version, or a download link is more than an hour old. Run the command again with a valid token. |
+| `curl` reports a `404`                            | The IDs are wrong, or the version was published before 2026.9 and has no bundle files.                                                            |
+| An option has no elements                         | It is empty in Revit, or its elements are outside the published view or selection. Check `designOptions.scope`.                                   |
