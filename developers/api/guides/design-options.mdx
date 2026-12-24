@@ -4,17 +4,25 @@ sidebarTitle: Revit design options
 description: Read the design option sets of a Revit model version, tell which option is primary, and find the elements in each option, from the version's bundle files.
 ---
 
-Use this guide if you build your own app on Speckle data and need to know which Revit design option
-is the primary one, for example to open a model on the scheme the project team chose.
+In Revit, a design option set holds alternative schemes for part of a building. One option in each set
+is marked as the **primary**, and Revit views show it by default. Use this guide to find that option
+from your own app, and the elements that belong to it.
 
-In Revit, a design option set holds alternative schemes for part of a building, and one option in
-each set is the primary. For how the 3D viewer presents them, see [Choose which Revit design option
-the viewer shows](/3d-viewer/design-options).
+In short:
+
+1. Read `designOptions.sets.{setId}.primaryOptionId` from the version's design option list. Its value
+   is the id of the primary option of that set.
+2. Find the elements whose `properties.Design Option.Id` has the same value. Those elements, and the
+   parts they own, are the primary option.
+3. Show them together with the main model, and hide the elements of the set's other options.
+
+To see how the 3D viewer presents design options, see [Choose which Revit design option the viewer
+shows](/3d-viewer/design-options).
 
 <Note>
-  Not every published version of a Revit model carries design option data. Check for it before you
-  build on it: a version without it has no `designOptions.` rows in its [design option
-  list](#list-the-sets-and-their-primary-option).
+  Not every version has this data. Versions published with the Revit connector 2026.9.7 or earlier
+  don't, and neither do Revit files uploaded before Speckle recorded it. The examples below tell you
+  when it is missing.
 </Note>
 
 ## Choose what to read
@@ -67,17 +75,20 @@ choice of options, read the design option list as well.
 
 The list is in the bundle's `model` table, which the properties export does not include. The queries
 below run in [DuckDB](https://duckdb.org/install/) over five of the version's bundle files. In an
-empty folder, so files from two versions never mix, download them with `curl` and `jq`:
+empty folder, so files from two versions never mix, download them with `curl` and `jq`. Set `SPECKLE_TOKEN` to your token first:
 
 ```bash
 curl -sSf "https://app.speckle.systems/api/v2/projects/PROJECT_ID/models/MODEL_ID/versions/VERSION_ID/artifacts" \
-  -H "Authorization: Bearer YOUR_TOKEN" |
-  jq -r '.files[] | select(.name | test("\\A[A-Za-z0-9_-]+\\.(eav\\.(model|eav|paths|objects)|envelope\\.relations)\\.parquet\\z")) | "\(.name) \(.url)"' |
-  while read -r name url; do curl -sSf -o "${name#*.*.}" "$url"; done
+  -H "Authorization: Bearer $SPECKLE_TOKEN" |
+  jq -r '.files[] | select(.name | test("\\A[A-Za-z0-9_-]+\\.(eav\\.(model|eav|paths|objects)|envelope\\.relations)\\.parquet\\z")) | select(.url | test("\\Ahttps://\\S+\\z")) | "\(.name) \(.url)"' |
+  while read -r name url; do
+    curl -sSf --proto '=https' -o "${name#*.*.}" "$url" || echo "Download failed: $name" >&2
+  done
 ```
 
-You should see `model.parquet`, `eav.parquet`, `paths.parquet`, `objects.parquet`, and
-`relations.parquet` in the folder.
+You should see `eav.parquet`, `paths.parquet`, `objects.parquet`, and `relations.parquet` in the
+folder, and `model.parquet` when the version has one. If the command prints **Download failed**, run it
+again before you query: a missing `model.parquet` then doesn't mean missing data.
 
 The rows of the `model` table whose `path` starts with `designOptions.` make up the list:
 
@@ -146,9 +157,195 @@ FROM with_parts w
 JOIN read_parquet('objects.parquet') o USING (object_index);
 ```
 
-To show one option of a set, hide the elements of that set's other options and leave everything else
-visible. Start each set on its primary option. When a set has no primary, show all its options until
-the user picks one.
+Match `option_id` to the design option list to get the primary option. In the example above, the
+Entrance set has the primary option `1204`, so the rows with `option_id` `1204` are the elements of
+its primary option, Canopy.
+
+To show the primary option of a set, hide the elements of that set's other options and leave
+everything else visible. To show another option, hide every option of the set but that one. When a set
+has no primary, show all its options until the user picks one.
+
+## Run the queries
+
+Save the two queries as `design-options.sql` and `option-elements.sql`. Each way of
+running them below tells you when the version has no design option data.
+
+### From the command line
+
+Run this in the folder that holds the downloaded files and the two queries:
+
+```bash
+if [ ! -f eav.parquet ]; then
+  echo "No bundle files here. Run the download command, and check it for errors."
+elif [ ! -f model.parquet ]; then
+  echo "This version has no design option list."
+elif ! found=$(duckdb -csv -noheader -c "SELECT count(*) FROM read_parquet('model.parquet') WHERE path LIKE 'designOptions.sets.%'"); then
+  echo "Could not read model.parquet. Run the download command again."
+elif [ "$found" -eq 0 ]; then
+  echo "This version has no design option list."
+else
+  duckdb < design-options.sql
+  duckdb < option-elements.sql
+fi
+```
+
+### From Python or TypeScript
+
+These scripts read the bundle files straight from Speckle, so you don't need to download them. Save
+the script beside the two queries, fill in the three IDs, and set `SPECKLE_TOKEN` to your token. On
+your own Speckle Enterprise Server, set `SPECKLE_URL` to its address.
+
+<Tabs>
+  <Tab title="Python">
+    Install the packages with `pip install duckdb requests`, then run `python design_options.py`.
+
+    ```python design_options.py
+    import os
+    from pathlib import Path
+
+    import duckdb
+    import requests
+
+    SPECKLE_URL = os.environ.get("SPECKLE_URL", "https://app.speckle.systems")
+    PROJECT_ID, MODEL_ID, VERSION_ID = "PROJECT_ID", "MODEL_ID", "VERSION_ID"
+
+    response = requests.get(
+        f"{SPECKLE_URL}/api/v2/projects/{PROJECT_ID}/models/{MODEL_ID}/versions/{VERSION_ID}/artifacts",
+        headers={"Authorization": f"Bearer {os.environ['SPECKLE_TOKEN']}"},
+        timeout=30,
+    )
+    if response.status_code == 404:
+        raise SystemExit("Version not found, or it has no bundle files.")
+    response.raise_for_status()
+    files = response.json()["files"]
+
+
+    def find_url(suffix):
+        return next((f["url"] for f in files if f["name"].endswith(suffix)), None)
+
+
+    def run_query(sql_file, suffixes):
+        """Run a saved query with each local file name replaced by its bundle file's URL."""
+        sql = Path(sql_file).read_text()
+        for local_name, suffix in suffixes.items():
+            url = find_url(suffix)
+            if url is None:
+                raise LookupError(f"Version has no {suffix} file")
+            sql = sql.replace(f"'{local_name}'", "'" + url.replace("'", "''") + "'")
+        cursor = con.execute(sql)
+        columns = [c[0] for c in cursor.description]
+        return [dict(zip(columns, row)) for row in cursor.fetchall()]
+
+
+    con = duckdb.connect()
+    con.execute("INSTALL httpfs")
+    con.execute("LOAD httpfs")
+
+    # The model file is optional: a version without it has no design option list.
+    options = []
+    if find_url(".eav.model.parquet"):
+        options = run_query("design-options.sql", {"model.parquet": ".eav.model.parquet"})
+    elements = run_query(
+        "option-elements.sql",
+        {
+            "eav.parquet": ".eav.eav.parquet",
+            "paths.parquet": ".eav.paths.parquet",
+            "objects.parquet": ".eav.objects.parquet",
+            "relations.parquet": ".envelope.relations.parquet",
+        },
+    )
+
+    if not options and not elements:
+        print("This version has no design option data.")
+    elif not options:
+        print("Elements name a design option, but this version has no list of sets.")
+    else:
+        primaries = [option for option in options if option["is_primary"]]
+        if not primaries:
+            print("This version has design option sets, but none has a primary option.")
+        for option in primaries:
+            ids = [e["object_id"] for e in elements if e["option_id"] == option["option_id"]]
+            print(f"{option['set_name']}: primary is {option['option_name']}, {len(ids)} elements", ids)
+    ```
+
+  </Tab>
+  <Tab title="TypeScript">
+    Install the packages with `npm install @duckdb/node-api@2.0.0-r.1 tsx`, then run
+    `npx tsx design-options.mts`.
+
+    ```typescript design-options.mts
+    import { readFile } from 'node:fs/promises'
+    import { DuckDBInstance } from '@duckdb/node-api'
+
+    const SPECKLE_URL = process.env.SPECKLE_URL ?? 'https://app.speckle.systems'
+    const PROJECT_ID = 'PROJECT_ID'
+    const MODEL_ID = 'MODEL_ID'
+    const VERSION_ID = 'VERSION_ID'
+
+    const response = await fetch(
+      `${SPECKLE_URL}/api/v2/projects/${PROJECT_ID}/models/${MODEL_ID}/versions/${VERSION_ID}/artifacts`,
+      { headers: { Authorization: `Bearer ${process.env.SPECKLE_TOKEN}` } }
+    )
+    if (response.status === 404) {
+      console.log('Version not found, or it has no bundle files.')
+      process.exit(1)
+    }
+    if (!response.ok) throw new Error(`${response.status}: ${await response.text()}`)
+    const { files } = (await response.json()) as { files: { name: string; url: string }[] }
+
+    const findUrl = (suffix: string) => files.find((f) => f.name.endsWith(suffix))?.url
+
+    const instance = await DuckDBInstance.create(':memory:')
+    const conn = await instance.connect()
+    await conn.run('INSTALL httpfs')
+    await conn.run('LOAD httpfs')
+
+    /** Run a saved query with each local file name replaced by its bundle file's URL. */
+    const runQuery = async (sqlFile: string, suffixes: Record<string, string>) => {
+      let sql = await readFile(sqlFile, 'utf8')
+      for (const [localName, suffix] of Object.entries(suffixes)) {
+        const url = findUrl(suffix)
+        if (!url) throw new Error(`Version has no ${suffix} file`)
+        sql = sql.replaceAll(`'${localName}'`, () => `'${url.replaceAll("'", "''")}'`)
+      }
+      return (await conn.runAndReadAll(sql)).getRowObjectsJson()
+    }
+
+    // The model file is optional: a version without it has no design option list.
+    const options = findUrl('.eav.model.parquet')
+      ? await runQuery('design-options.sql', { 'model.parquet': '.eav.model.parquet' })
+      : []
+    const elements = await runQuery('option-elements.sql', {
+      'eav.parquet': '.eav.eav.parquet',
+      'paths.parquet': '.eav.paths.parquet',
+      'objects.parquet': '.eav.objects.parquet',
+      'relations.parquet': '.envelope.relations.parquet'
+    })
+
+    if (!options.length && !elements.length) {
+      console.log('This version has no design option data.')
+    } else if (!options.length) {
+      console.log('Elements name a design option, but this version has no list of sets.')
+    } else {
+      const primaries = options.filter((o) => o.is_primary)
+      if (!primaries.length) {
+        console.log('This version has design option sets, but none has a primary option.')
+      }
+      for (const option of primaries) {
+        const ids = elements.filter((e) => e.option_id === option.option_id).map((e) => e.object_id)
+        console.log(`${option.set_name}: primary is ${option.option_name}, ${ids.length} elements`, ids)
+      }
+    }
+
+    conn.closeSync()
+    instance.closeSync()
+    ```
+
+  </Tab>
+</Tabs>
+
+You should see one line per set that has a primary option, with the ids of the elements in it. For a
+version without the data, you should see **This version has no design option data.**
 
 ## What the primary flag means
 
@@ -160,11 +357,54 @@ the user picks one.
 - It does not mean the option has elements. When `designOptions.scope` is `view` or `selection`, the
   version holds only part of the file, so an option can be listed without its elements.
 
+## Read design options from other sources
+
+Nothing in this approach is specific to Revit. It reads a convention with two parts, and Revit is the
+first source to use it:
+
+- **A list in the `model` table.** Rows under `designOptions.sets.{setId}` name each set, its options,
+  and its `primaryOptionId`.
+- **A property on each element.** `properties.Design Option.Id` holds the id of the option the element
+  belongs to.
+
+Ids are whole numbers above zero, and the same id is used in both places. Any data published to Speckle
+in this shape works with the queries and scripts on this page, whichever tool or pipeline produced
+it. Parts that are objects of their own link to their owner with the `SUBELEMENT` relation. To write
+rows to the `model` table, add [model-scoped
+properties](/developers/object-model/version-metadata) when you publish. In pseudocode, a source
+publishes:
+
+```text Publish
+for each set in source.optionSets:
+    write model row  "designOptions.sets.{set.id}.name"             = set.name
+    write model row  "designOptions.sets.{set.id}.primaryOptionId"  = set.primary.id, or 0 for none
+    for each option in set.options:
+        write model row  "designOptions.sets.{set.id}.options.{option.id}.name"       = option.name
+        write model row  "designOptions.sets.{set.id}.options.{option.id}.isPrimary"  = (option is set.primary)
+
+for each element in source.elements:
+    if element belongs to an option:
+        write property  "properties.Design Option.Id"  = option.id
+    for each part the element owns:
+        write relation  element SUBELEMENT part
+```
+
+An app reads it the same way, whatever the source:
+
+```text Read
+for each set in the design option list:
+    if set.primaryOptionId is 0: show every option of the set, and go to the next set
+    primary  = the option whose id equals set.primaryOptionId
+    elements = the elements whose "properties.Design Option.Id" equals primary.id, and their parts
+    show elements, and hide the elements of the set's other options, and their parts
+```
+
 ## Troubleshooting
 
 | What you see                                      | What it means                                                                                                                                     |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | No `designOptions.` rows, or no `model.parquet`   | The Revit file has no design option sets, or the version was published without design option data.                                                |
+| Elements name an option, but there is no list     | The list could not be read when the model was published. Use `properties.Design Option.Is Primary` on the elements, or publish again.             |
 | Every option of a set has `is_primary` as `false` | The set has no primary, and its `primaryOptionId` is `0`.                                                                                         |
 | `curl` reports a `401` or `403`                   | The token is missing, expired, or can't read this version, or a download link is more than an hour old. Run the command again with a valid token. |
 | `curl` reports a `404`                            | The IDs are wrong, or the version was published before 2026.9 and has no bundle files.                                                            |
