@@ -82,23 +82,22 @@ gh api repos/{owner}/{repo}/properties/values --jq '.[] | select(.property_name 
 
 A successful call with no output means the repo is out of scope, and the rest of this section does not apply. A failed call means the scope is unknown: tell the person, and follow this section as if the repo were in scope.
 
-In a repo in scope, the default branch and every `hotfix-*` branch are protected. GitHub's branch rules ask on their own for every required check (`risk-check`, `secret-scan / scan`, the repo's own CI), every review thread resolved, and an `engineering` approval for a change under `.github/`. So a passing `risk-check` does not mean the merge is allowed: read the merge requirements separately (`gh pr view <n> --json mergeStateStatus,reviewDecision`). The `risk-check` status itself checks:
+In a repo in scope, the default branch and every `hotfix-*` branch are protected. GitHub's branch rules ask for every required check (`risk-check`, `secret-scan / scan`, the repo's own CI), every review thread resolved, and an `engineering` approval for a change under `.github/`; read them with `gh pr view <n> --json mergeStateStatus,reviewDecision`, since a passing `risk-check` alone does not allow the merge. `risk-check` needs:
 
-- **A color for the last commit**, from `/approver`, raised to the floors of `.github/risk-floors.yml`, and the approvals of the last commit that the color needs (the table below). The `pr` skill starts a run after every push. Skip it only when the `risk-check` status of the head starts with `green:`; the check decides that for copies of merged commits (`dev` into `main` only where `dev` itself requires `risk-check`) and Dependabot updates of dependency files. A pull request from a fork needs no color.
-- **The code review line.** The description ends with `Reviewed at <commit>` from the `pr` skill, for the newest commit; merge commits from the base branch after it need no new line. A pull request from a fork, or one the check colored `green:`, needs none. When the status says it cannot trace the line or the copies (more than 20 commits after the named one, or a hotfix of more than 20 picked commits), review again and name the current head.
+- **A color for the last commit** from `/approver`, raised to the floors of `.github/risk-floors.yml`, with the approvals that color needs (table below). The `pr` skill says when the approver runs. A head whose `risk-check` status starts with `green:` (copies of merged commits, Dependabot updates) and a pull request from a fork need no run.
+- **`Reviewed at <commit>`** ending the description, for the newest commit; merge commits from the base after it need no new line. A pull request from a fork, or one the check colored `green:`, needs none. When the status says it cannot trace the line or the copies (more than 20 commits after it, or a hotfix of more than 20 picked commits), review again and name the current head.
 
-Who must approve the last commit. In a standard repo the ruleset does not count an approval from whoever pushed the last commit, so ask an engineer who is neither the author nor that person.
+Approvals of the last commit. An engineer is a member of the team `engineering`; the risk check reads that as the maintain or admin role, which the team holds on every repo in scope, and counts a color only from an engineer or the author. A standard repo does not count the last pusher's approval.
 
 | Pull request | `standard` | `risk-based` |
 |---|---|---|
 | Green or yellow | One engineer other than the author and the last pusher | Nobody |
 | Red | One engineer other than the author and the last pusher | One engineer other than the author |
 | From a fork | At least one engineer | At least one engineer |
+| Opened by a person with write access outside `engineering`, any color | One engineer other than the author and the last pusher | One engineer other than the author |
 | Red, opened by a bot or by somebody without write access, from a fork or not | Two engineers | Two engineers |
 
-**Emergency.** An urgent fix with no reviewer gets the `emergency` label and its reason on the pull request. In a risk-based repo the label lets a red change merge. In a standard repo the approval rule still stands, so an org owner also sets it aside on that pull request. At the merge the risk check adds `review-after-merge`. An approval of the head commit from engineers other than the author removes it: at least the count the branch rules require, at least one, and two for a red change from a bot or an outside author. Ask within 3 working days: a deadline for people, not a timer in the check. The `emergency` label does nothing on a pull request from a fork or on a change under `.github/`.
-
-**Closing run.** Before the merge question, the session asks for one closing `/approver` run, as the `pr` skill says, unless one of its exceptions holds: the risk check colored the pull request itself, the pull request already had a closing run, or the latest run is a full run for the current head. The risk check does not ask for it, so the session owns this step.
+**Emergency.** An urgent fix with no reviewer gets the `emergency` label and its reason. In a risk-based repo the label lets a red change merge; in a standard repo an org owner also sets the approval rule aside. The risk check then adds `review-after-merge`, which an approval of the head commit by engineers other than the author removes (the count the rules require, two for a red change from a bot or an author without write access), asked for within 3 working days. The label counts only when an engineer opened the pull request, not from a fork, and an engineer added the label, and never under `.github/`.
 
 # Code comments: decision significance only
 
@@ -116,7 +115,12 @@ That context belongs in the commit message, PR body, or ticket. This
 policy overrides matching the comment density of the surrounding file:
 a legacy heavy-comment file does not license new narrative comments.
 
-# Ticket workflow: claim before you code
+# Ticket workflow
+
+When creating or triaging a Linear documentation ticket, always apply the
+**Documentation** label from the **Issue Type** group.
+
+## Claim before you code
 
 When starting implementation of a Linear ticket — via /implement, /tdd, or
 no skill at all — first claim it:
@@ -180,34 +184,25 @@ prepare a separate reader-facing explanation when needed.
 
 # Ways of working (Speckle stack)
 
-When the user starts describing a feature, refactor, bug, or plan, suggest
-the matching entry point instead of diving into implementation: `/wayfinder`
-for big/foggy multi-session work, `/grill-me` (or `/grill-with-docs`) to
-stress-test one plan, `/prototype` when "how should it look/behave" is open,
-then `/to-spec` → `/to-tickets` → `/implement`. Opening a PR or marking a
-draft ready, whatever the entry point: load the `pr` skill first. The full loop:
-`atlas/ways-of-working.md` in the speckle-atlas checkout root
-(`../atlas/ways-of-working.md` from this repo in the standard nested layout)
-— read it before shaping non-trivial work.
+Start from the requested outcome. For implementation, explore and make
+reversible progress; ask when a consequential choice needs the person's
+judgement. Planning tools, specs and tickets are optional. Demonstrate the
+result through a real caller and report gaps. Load `pr` before opening any
+PR or marking a draft ready.
 
-Specs: cross-repo → the atlas repo's `atlas/specs/`; local to this repo →
-this repo's `specs/` folder. Same structure everywhere: `YYYY-MM-title.md`,
-a linked Linear project, worked via PR. Check both places when picking up
-spec work.
+When a costly, non-obvious trade-off settles, use `domain-modeling` to
+record the ADR with the change, even without a planning session. Check
+local `specs/` and the atlas's `atlas/specs/` for existing agreements.
+Use the repo's ADR home for local decisions. Link both ways with an owning
+spec when one exists. A governing atlas ADR needs a pointer in each bound
+module: same number and title, canonical status and relative links, summary
+and local obligations. Register it in the module's docs, repo context map
+and any spec index (ADR-0003, ADR-0010). If the atlas links don't resolve,
+locate the checkout or ask the person to set it up before relying on them.
 
-ADR linking is two-way (atlas ADR-0003 + its amendment): a repo-local ADR
-born from a cross-repo project back-links the owning atlas spec in its
-header and is indexed from that spec; and when a stack-level ADR — standing
-(`atlas/adr/`) or a spec's — governs a specific module of this repo, that
-module carries a **pointer ADR** in its local ADR home. A pointer is a thin
-stub, never a fork of the atlas content: it keeps the atlas ADR's number and
-title, names the atlas text as canonical, links it and its spec by relative
-path (never GitHub URLs), summarizes the decision and what it binds in this
-module, and is registered in the module's docs index and the repo's context
-map. The pointer lands with the work that makes the decision bind the
-module. If a pointer's atlas links don't resolve, this checkout is missing
-the atlas layer — ask the user to set up the speckle-atlas checkout above
-this repo before acting on that decision.
+For worktrees, decision ownership and cross-repo coordination, read
+`atlas/ways-of-working.md` in the atlas checkout (`$ATLAS_ROOT` or `..`
+in the standard layout).
 
 Shared skills, MCP definitions, and conventions change **in the speckle-atlas
 repo via PR** — never by editing synced outputs (`.agents/skills`,

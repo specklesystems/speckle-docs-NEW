@@ -77,7 +77,7 @@ The list is in the bundle's `model` table, which the properties export does not 
 below run in [DuckDB](https://duckdb.org/install/) over five of the version's bundle files. In an
 empty folder, so files from two versions never mix, download them with `curl` and `jq`. Set `SPECKLE_TOKEN` to your token first:
 
-```bash
+```bash Download
 curl -sSf "https://app.speckle.systems/api/v2/projects/PROJECT_ID/models/MODEL_ID/versions/VERSION_ID/artifacts" \
   -H "Authorization: Bearer $SPECKLE_TOKEN" |
   jq -r '.files[] | select(.name | test("\\A[A-Za-z0-9_-]+\\.(eav\\.(model|eav|paths|objects)|envelope\\.relations)\\.parquet\\z")) | select(.url | test("\\Ahttps://\\S+\\z")) | "\(.name) \(.url)"' |
@@ -174,7 +174,7 @@ running them below tells you when the version has no design option data.
 
 Run this in the folder that holds the downloaded files and the two queries:
 
-```bash
+```bash Run the queries
 if [ ! -f eav.parquet ]; then
   echo "No bundle files here. Run the download command, and check it for errors."
 elif [ ! -f model.parquet ]; then
@@ -273,7 +273,7 @@ your own Speckle Enterprise Server, set `SPECKLE_URL` to its address.
     Install the packages with `npm install @duckdb/node-api@2.0.0-r.1 tsx`, then run
     `npx tsx design-options.mts`.
 
-    ```typescript design-options.mts
+    ```ts design-options.mts
     import { readFile } from 'node:fs/promises'
     import { DuckDBInstance } from '@duckdb/node-api'
 
