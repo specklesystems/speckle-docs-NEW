@@ -195,48 +195,38 @@ Speckle requires outbound HTTPS connections to function. Allowlist the following
 Allow outbound HTTPS (port 443) connections to:
 
 <Tip>
-  For simplified firewall configuration, you can allowlist `*.speckle.systems` and `*.speckle.dev`
-  to cover all Speckle domains. This includes current and future subdomains.
+  To shorten the list, you can allowlist `*.speckle.systems` and `*.speckle.dev`. These rules do not
+  cover `bashboards.netlify.app`, `speckle.systems` itself, `speckle.community` or
+  `*.digitaloceanspaces.com`. Allow each of those by the name in the table.
 </Tip>
 
-| Domain                       | Purpose                                   | Required For                        |
-| ---------------------------- | ----------------------------------------- | ----------------------------------- |
-| `app.speckle.systems`        | Main API, web application, authentication | All functionality                   |
-| `dashboards.speckle.systems` | Intelligence dashboards                   | Analytics and dashboards (optional) |
-| `docs.speckle.systems`       | Documentation                             | Reference access (optional)         |
-| `dui.speckle.systems`        | Desktop UI updates and components         | Connector functionality             |
-| `releases.speckle.systems`   | Manual connector ZIP downloads            | Manual installation                 |
-| `releases.speckle.dev`       | Connector feed data                       | Connector update checks             |
-| `speckle.community`          | Support forum, community resources        | Support access (optional)           |
-| `www.speckle.systems`        | Connector downloads, documentation        | Connector installation              |
-| `*.digitaloceanspaces.com`   | File storage and uploads                  | Publishing, loading, file uploads   |
+| Domain                                   | Purpose                                   | Required For                             |
+| ---------------------------------------- | ----------------------------------------- | ---------------------------------------- |
+| `app.speckle.systems`                    | Main API, web application, authentication | All functionality                        |
+| `bashboards.netlify.app`                 | Intelligence dashboards                   | Analytics and dashboards (optional)      |
+| `docs.speckle.systems`                   | Documentation                             | Reference access (optional)              |
+| `dui.speckle.systems`                    | Desktop UI updates and components         | Connector functionality                  |
+| `releases.speckle.systems`               | Manual connector ZIP downloads            | Manual installation                      |
+| `releases.speckle.dev`                   | Connector feed data and installers        | Connector installation and update checks |
+| `speckle.community`                      | Support forum, community resources        | Support access (optional)                |
+| `speckle.systems`, `www.speckle.systems` | Connector downloads, documentation        | Connector installation                   |
+| `*.digitaloceanspaces.com`               | File storage and uploads                  | Publishing, loading, file uploads        |
 
 <Note>
-  The `dashboards.speckle.systems` domain is hosted on Netlify infrastructure during beta. If you
-  encounter connectivity issues, contact [support@speckle.systems](mailto:support@speckle.systems)
-  for current hosting details.
+  Dashboards are hosted on Netlify, and the `bashboards.netlify.app` name can change. Check this
+  table again if dashboards stop loading, or contact
+  [support@speckle.systems](mailto:support@speckle.systems). If the name changes, remove the rule
+  for the old one, because somebody else could register it.
 </Note>
 
 ### API endpoints
 
-The following endpoints must be accessible for full functionality:
+Allow every path on `app.speckle.systems`, for HTTPS and for secure WebSocket connections (WSS), both on port 443. The web app, sign-in, the API and file attachments use different paths on the same host, so a rule for each path blocks some of them.
 
-GraphQL API:
-
-- `https://app.speckle.systems/graphql`
-
-REST API:
-
-- `https://app.speckle.systems/api/v1/*`
-
-Authentication:
-
-- `https://app.speckle.systems/api/v1/auth/*`
-- `https://app.speckle.systems/api/v1/workspaces/*/sso/oidc/callback` (for SSO)
-
-WebSocket (for real-time features):
-
-- Allow WebSocket connections (WSS) to `app.speckle.systems` for real-time features in the web application
+- GraphQL API: `https://app.speckle.systems/graphql`
+- WebSocket, for live updates in the web app: `wss://app.speckle.systems/graphql`
+- WebSocket, for the Power BI 3D visual: `wss://app.speckle.systems/api/v2/projects/*/models/*/versions/*/geometry-stream`
+- SSO callback: `https://app.speckle.systems/api/v1/workspaces/*/sso/oidc/callback`
 
 File storage:
 
