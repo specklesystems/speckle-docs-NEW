@@ -62,21 +62,6 @@ using Speckle.Sdk;
 using Speckle.Sdk.Api;
 using Speckle.Sdk.Credentials;
 
-static class SpeckleBootstrap
-{
-    static readonly ServiceProvider Provider = new ServiceCollection()
-        .AddSpeckleSdk(
-            new Application("Model Analysis", "model-analysis"),
-            "1.0.0",
-            typeof(Speckle.Objects.Geometry.Point).Assembly
-        )
-        .BuildServiceProvider();
-
-    public static IOperations Operations => Provider.GetRequiredService<IOperations>();
-    public static IAccountFactory AccountFactory => Provider.GetRequiredService<IAccountFactory>();
-    public static IClientFactory ClientFactory => Provider.GetRequiredService<IClientFactory>();
-}
-
 var token = Environment.GetEnvironmentVariable("SPECKLE_TOKEN")
     ?? throw new InvalidOperationException("Set SPECKLE_TOKEN");
 var serverUrl = Environment.GetEnvironmentVariable("SPECKLE_SERVER") ?? "https://app.speckle.systems";
@@ -122,6 +107,21 @@ await using (var writer = new StreamWriter(outputPath))
 Console.WriteLine($"Wrote {counts.Count} categories to {outputPath}");
 foreach (var (category, count) in counts.Take(10))
     Console.WriteLine($"  {category}: {count}");
+
+static class SpeckleBootstrap
+{
+    static readonly ServiceProvider Provider = new ServiceCollection()
+        .AddSpeckleSdk(
+            new Application("Model Analysis", "model-analysis"),
+            "1.0.0",
+            typeof(Speckle.Objects.Geometry.Point).Assembly
+        )
+        .BuildServiceProvider();
+
+    public static IOperations Operations => Provider.GetRequiredService<IOperations>();
+    public static IAccountFactory AccountFactory => Provider.GetRequiredService<IAccountFactory>();
+    public static IClientFactory ClientFactory => Provider.GetRequiredService<IClientFactory>();
+}
 ```
 
 Set environment variables before running:
