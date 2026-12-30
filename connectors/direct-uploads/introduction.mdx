@@ -146,10 +146,11 @@ Speckle detects and preserves the source units for these formats:
 
 Other formats have a different behaviour:
 
-| **Format** | **Behaviour**                                                                                                                     |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| DWG        | Preserves the drawing unit. Civil 3D files use AEC Drawing Units; other DWGs use `INSUNITS`. Unitless DWGs are treated as metres. |
-| OBJ        | Treated as millimetres by the Rhino-based importer.                                                                               |
+| **Format** | **Behaviour**                                                                                                                                                                                        |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DWG        | Preserves the drawing unit. Civil 3D files use AEC Drawing Units; other DWGs use `INSUNITS`. Unitless DWGs are treated as metres.                                                                    |
+| OBJ        | Treated as millimetres by the Rhino-based importer.                                                                                                                                                  |
+| AMF        | Uses the unit the file declares: millimetres, inches, feet, or metres. A file that declares no unit is treated as millimetres. Any other unit, such as centimetres or microns, fails with a message. |
 
 ## File format details
 
@@ -179,14 +180,18 @@ file, or holds ifcXML instead of an `.ifc` file.
 Supported data:
 
 - Element and element type attributes
-- Property sets
+- Property sets, with the unit of each number when the file gives one, on the property or in the
+  project units
 - Element quantities
+- Grid axis names, listed as **Grid Axes** properties on each grid
+- The map position of a georeferenced file, with its coordinate system, scale, and unit
 - **IFCSpaces** are published as volumetric geometry
 
 Known limitations:
 
 - Alternative formats such as ifcXML and databases aren't supported
 - 2D types like IfcAnnotation aren't currently supported
+- Properties in a derived unit, such as W/m²K, or in a currency are imported without their unit
 - When an element has a 3D shape, lines stored with it, such as its axis or footprint, aren't imported
 
 ### Rhino (3DM)
