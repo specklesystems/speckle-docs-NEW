@@ -46,12 +46,12 @@ Avoid dependency injection beyond the bootstrap, repository patterns, and custom
 - A published model on Speckle Server (from a connector or prior publish)
 - Project ID and model ID from the Speckle web app URL: `https://app.speckle.systems/projects/{projectId}/models/{modelId}`
 
-Create a console project and install the SDK. 2026.9.0-beta.7 is the current 2026.9 build; a later stable 2026.9.0 replaces the pin without changing the code:
+Create a console project and install the SDK. The example needs version 2026.9.0 or later:
 
 ```bash
 dotnet new console -n ModelAnalysis
 cd ModelAnalysis
-dotnet add package Speckle.Sdk --version 2026.9.0-beta.7
+dotnet add package Speckle.Sdk
 ```
 
 ## Complete example
@@ -61,21 +61,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Speckle.Sdk;
 using Speckle.Sdk.Api;
 using Speckle.Sdk.Credentials;
-
-static class SpeckleBootstrap
-{
-    static readonly ServiceProvider Provider = new ServiceCollection()
-        .AddSpeckleSdk(
-            new Application("Model Analysis", "model-analysis"),
-            "1.0.0",
-            typeof(Speckle.Objects.Geometry.Point).Assembly
-        )
-        .BuildServiceProvider();
-
-    public static IOperations Operations => Provider.GetRequiredService<IOperations>();
-    public static IAccountFactory AccountFactory => Provider.GetRequiredService<IAccountFactory>();
-    public static IClientFactory ClientFactory => Provider.GetRequiredService<IClientFactory>();
-}
 
 var token = Environment.GetEnvironmentVariable("SPECKLE_TOKEN")
     ?? throw new InvalidOperationException("Set SPECKLE_TOKEN");
@@ -122,6 +107,21 @@ await using (var writer = new StreamWriter(outputPath))
 Console.WriteLine($"Wrote {counts.Count} categories to {outputPath}");
 foreach (var (category, count) in counts.Take(10))
     Console.WriteLine($"  {category}: {count}");
+
+static class SpeckleBootstrap
+{
+    static readonly ServiceProvider Provider = new ServiceCollection()
+        .AddSpeckleSdk(
+            new Application("Model Analysis", "model-analysis"),
+            "1.0.0",
+            typeof(Speckle.Objects.Geometry.Point).Assembly
+        )
+        .BuildServiceProvider();
+
+    public static IOperations Operations => Provider.GetRequiredService<IOperations>();
+    public static IAccountFactory AccountFactory => Provider.GetRequiredService<IAccountFactory>();
+    public static IClientFactory ClientFactory => Provider.GetRequiredService<IClientFactory>();
+}
 ```
 
 Set environment variables before running:
@@ -151,13 +151,13 @@ You should see the version id, the number of categories written, and the top 10 
 
 ## Common mistakes
 
-| Mistake                                            | What happens                                                  | Fix                                                                                                                                |
-| -------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Missing `SPECKLE_PROJECT_ID` or `SPECKLE_MODEL_ID` | App throws on startup                                         | Copy IDs from the Speckle web app URL                                                                                              |
-| Model has no published versions                    | `No versions found`                                           | Publish from a connector first                                                                                                     |
-| Installing `Speckle.Sdk` without a version         | You get 2026.8: `Receive3` does not exist and the build fails | Reinstall with `--version 2026.9.0-beta.7`                                                                                         |
-| `Receive3` throws that the version has no bundle   | The version was published before 2026.9 and not converted     | Load it with `Receive2` — see [Migrate to 2026.9](/developers/sdks/dotnet/migrate-to-2026-9#read-versions-published-before-2026-9) |
-| Reading nested dictionaries for parameters         | `null` values                                                 | Use a dotted path: `GetDouble("Constraints.Base Offset")`                                                                          |
+| Mistake                                            | What happens                                              | Fix                                                                                                                                   |
+| -------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Missing `SPECKLE_PROJECT_ID` or `SPECKLE_MODEL_ID` | App throws on startup                                     | Copy IDs from the Speckle web app URL                                                                                                 |
+| Model has no published versions                    | `No versions found`                                       | Publish from a connector first                                                                                                        |
+| Keeping a `Speckle.Sdk` from before 2026.9         | `Receive3` does not exist and the build fails             | [Update the packages](/developers/sdks/dotnet/migrate-to-2026-9#update-packages): update `Speckle.Sdk`, then remove `Speckle.Objects` |
+| `Receive3` throws that the version has no bundle   | The version was published before 2026.9 and not converted | Load it with `Receive2` — see [Migrate to 2026.9](/developers/sdks/dotnet/migrate-to-2026-9#read-versions-published-before-2026-9)    |
+| Reading nested dictionaries for parameters         | `null` values                                             | Use a dotted path: `GetDouble("Constraints.Base Offset")`                                                                             |
 
 ## Next steps
 

@@ -145,6 +145,22 @@ default unit. `properties` holds the model-scoped rows: the placement record
 `modelPlacement.appliedToGeometry`) and any document settings or project information the connector
 published. `camera_views` holds saved cameras.
 
+A model imported from an IFC file can carry these rows too:
+
+| Property                                         | What it holds                                                                                                                                                    |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sourceFile.units`                               | The length unit of the IFC file, such as `mm`. Geometry is in metres, but storey elevations and lengths without a unit of their own keep the numbers of the file |
+| `sourceFile.metresPerUnit`                       | The size of that unit in metres, in place of `sourceFile.units`, when the unit is a less common one such as a yard                                               |
+| `modelPlacement.options.mapConversion.transform` | The transform from the model's metres to map coordinates, for a georeferenced file                                                                               |
+| `modelPlacement.options.mapConversion.scale`     | The scale of the file's map conversion. The transform already includes it                                                                                        |
+| `crs.units` or `crs.metresPerUnit`               | The unit of the map coordinates, by name or by its size in metres                                                                                                |
+
+<Note>
+  A model with `modelPlacement.options.mapConversion.transform` but no
+  `modelPlacement.options.mapConversion.scale` has a transform that leaves out the scale. Import the
+  IFC file again before you use it to place points on a map.
+</Note>
+
 <Warning>
   Receive a bundle version with `receive3` / `Receive3`, not `receive` / `Receive2`. The older calls
   return a compatibility projection built at receive time: a `Collection` named `Received model`

@@ -10,7 +10,7 @@ The old path is **PAT → `operations.receive` → walk a `Base` tree**. The 202
 
 <Warning>
   An older specklepy gets a 404 when it loads a version published by a 2026.9 connector. Install
-  specklepy **2026.9.0b3** or later with the `bundle` extra before you change any code. See [Who's
+  specklepy **2026.9.0** or later with the `bundle` extra before you change any code. See [Who's
   affected](/developers/migration/data-model-migration#who-is-affected).
 </Warning>
 
@@ -18,7 +18,7 @@ The old path is **PAT → `operations.receive` → walk a `Base` tree**. The 202
 
 | Concern                 | Before 2026.9                                  | 2026.9                                                                                                  |
 | ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Package                 | `pip install specklepy`                        | `pip install "specklepy[bundle]==2026.9.0b3"`. The `bundle` extra pulls in pyarrow                      |
+| Package                 | `pip install specklepy`                        | `pip install "specklepy[bundle]"`. The `bundle` extra pulls in pyarrow                                  |
 | Load a version          | `operations.receive` with `referenced_object`  | `operations.receive3` with an account plus project, model, and version ids. Returns `Model`             |
 | Filter and count        | Walk `elements`, then `DataObject.properties`  | `model.objects`, `objects_with`, and `get_string` / `get_double`                                        |
 | Nested property walk    | `properties["x"]` then `["y"]`                 | Dotted path (`get_string("x.y")`) or `properties.under`                                                 |
@@ -28,10 +28,10 @@ The old path is **PAT → `operations.receive` → walk a `Base` tree**. The 202
 
 ## Update specklepy first
 
-Install a 2026.9 specklepy with the `bundle` extra. **2026.9.0b3** is the first public build that loads 2026.9 versions. A later stable **2026.9.0** replaces the beta pin; the calls on this page do not change.
+Install specklepy **2026.9.0** or later with the `bundle` extra. `--upgrade` replaces the version you already have.
 
 ```bash
-pip install "specklepy[bundle]==2026.9.0b3"
+pip install --upgrade "specklepy[bundle]"
 ```
 
 On a 2026.9 version, `version.referenced_object` is a bundle reference such as `bundle.<projectId>.<modelId>.<versionId>`, not a content hash. An older specklepy treats that string as an object id, requests it from the objects API, and receives a 404 whose body tells you to upgrade.
@@ -234,10 +234,10 @@ print(f"Reserved version {sent.version_id}")
 
 <AccordionGroup>
   <Accordion title="Can I keep my operations.receive script as it is?">
-    No, not any longer. Install `specklepy[bundle]==2026.9.0b3` and load versions with
-    `operations.receive3`. Older specklepy builds get a 404 on versions from a 2026.9 connector, and
-    Speckle does not guarantee they keep working against current servers. Keep `operations.receive`
-    only to read versions published before 2026.9 that have no bundle.
+    No, not any longer. Update specklepy to **2026.9.0** or later with the `bundle` extra, and load
+    versions with `operations.receive3`. Older specklepy builds get a 404 on versions from a 2026.9
+    connector, and Speckle does not guarantee they keep working against current servers. Keep
+    `operations.receive` only to read versions published before 2026.9 that have no bundle.
   </Accordion>
   <Accordion title="Why does receive3 return Model instead of Base?">
     `Model` is the bundle itself: objects, path-keyed properties, and relation accessors, with

@@ -34,10 +34,10 @@ You do **not** need to understand dependency injection, service lifetimes, or AS
 
 **Load model data with `Receive3`.** Paste the bootstrap below, authenticate with a PAT from `SPECKLE_TOKEN`, and call `IOperations.Receive3`. It returns a `Model`: a flat list of objects with path-keyed properties and relation accessors such as `Level` and `Host`.
 
-Install a 2026.9 build of the SDK. 2026.9.0-beta.7 is the current one; a later stable 2026.9.0 replaces the pin without changing the code:
+Install the SDK. `Receive3` needs version 2026.9.0 or later:
 
 ```bash
-dotnet add package Speckle.Sdk --version 2026.9.0-beta.7
+dotnet add package Speckle.Sdk
 ```
 
 <Note>
@@ -151,13 +151,13 @@ You should see the version message, the object count, and up to 15 categories wi
 
 ## Common mistakes
 
-| Mistake                                                     | Fix                                                                                                |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Creating a new `ServiceProvider` on every notebook cell run | Define the static bootstrap once per session                                                       |
-| Installing `Speckle.Sdk` without a version                  | You get 2026.8, which has no `Receive3`. Reinstall with `--version 2026.9.0-beta.7`                |
-| Calling `Receive3` without `using`                          | The downloaded bundle files stay on disk. Write `using var model = …`                              |
-| `Receive3` throws because the version has no bundle         | The version was published before 2026.9 and not converted. Load it with `Receive2`                 |
-| Walking `Flatten()` or proxy lists on 2026.9 data           | Query `model.Objects` and relation accessors — see [Relations](/developers/object-model/relations) |
+| Mistake                                                     | Fix                                                                                                                                                         |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Creating a new `ServiceProvider` on every notebook cell run | Define the static bootstrap once per session                                                                                                                |
+| Keeping a `Speckle.Sdk` from before 2026.9                  | It has no `Receive3`. [Update the packages](/developers/sdks/dotnet/migrate-to-2026-9#update-packages): update `Speckle.Sdk`, then remove `Speckle.Objects` |
+| Calling `Receive3` without `using`                          | The downloaded bundle files stay on disk. Write `using var model = …`                                                                                       |
+| `Receive3` throws because the version has no bundle         | The version was published before 2026.9 and not converted. Load it with `Receive2`                                                                          |
+| Walking `Flatten()` or proxy lists on 2026.9 data           | Query `model.Objects` and relation accessors — see [Relations](/developers/object-model/relations)                                                          |
 
 ## What to skip (unless you are building a connector)
 
