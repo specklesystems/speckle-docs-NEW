@@ -122,6 +122,14 @@ Connect](/connectors/cloud-integrations/trimble-connect#supported-file-formats).
 | Point clouds                           | .las, .laz, .e57, .ply, .pcd, .pts, .ptx, .xyz, .rcs, .rcp, .rcp.zip | Where enabled       |
 | Other (no longer supported)            | .3mf, .3ds, .x, .igs, .iges, .fbx, .sldprt                           | No longer supported |
 
+<Note>
+  Self-hosted servers accept fewer formats. Once your administrator sets up [file
+  imports](/developers/server/deployment/enterprise-license#file-imports-conversion-runner), Speckle
+  Enterprise Server 2026.9.13 and earlier 2026.9 releases accept IFC (`.ifc` only), Revit,
+  Navisworks, AutoCAD, SketchUp, MicroStation, and STEP files. Rhino and Wavefront files can need
+  extra setup. For Tekla files, see [Tekla Structures](#tekla-structures).
+</Note>
+
 You cannot upload Archicad files (`.pla` and `.pln`). Publish the model with the [Archicad
 connector](/connectors/archicad) instead.
 
@@ -138,7 +146,6 @@ connector](/connectors/archicad) instead.
 
 Speckle detects and preserves the source units for these formats:
 
-- IFC ✔︎
 - 3dm ✔︎
 - DGN ✔︎
 - SKP ✔︎
@@ -146,10 +153,12 @@ Speckle detects and preserves the source units for these formats:
 
 Other formats have a different behaviour:
 
-| **Format** | **Behaviour**                                                                                                                     |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| DWG        | Preserves the drawing unit. Civil 3D files use AEC Drawing Units; other DWGs use `INSUNITS`. Unitless DWGs are treated as metres. |
-| OBJ        | Treated as millimetres by the Rhino-based importer.                                                                               |
+| **Format** | **Behaviour**                                                                                                                                                                                        |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| IFC        | Geometry is converted to metres at its true size. Property and quantity values keep the numbers of the file.                                                                                         |
+| DWG        | Preserves the drawing unit. Civil 3D files use AEC Drawing Units; other DWGs use `INSUNITS`. Unitless DWGs are treated as metres.                                                                    |
+| OBJ        | Treated as millimetres by the Rhino-based importer.                                                                                                                                                  |
+| AMF        | Uses the unit the file declares: millimetres, inches, feet, or metres. A file that declares no unit is treated as millimetres. Any other unit, such as centimetres or microns, fails with a message. |
 
 ## File format details
 
@@ -179,15 +188,26 @@ file, or holds ifcXML instead of an `.ifc` file.
 Supported data:
 
 - Element and element type attributes
-- Property sets
+- Property sets. A property with a single number keeps its unit, taken from the property or from the
+  project units
 - Element quantities
+- Grid axis names, listed as **Grid Axes** properties on each grid
+- The map position of a georeferenced file, with its coordinate system, scale, and unit
 - **IFCSpaces** are published as volumetric geometry
 
 Known limitations:
 
 - Alternative formats such as ifcXML and databases aren't supported
 - 2D types like IfcAnnotation aren't currently supported
+- Properties in a derived unit, such as W/m²K, or in a currency are imported without their unit, and
+  so are properties that hold a list of values
 - When an element has a 3D shape, lines stored with it, such as its axis or footprint, aren't imported
+
+<Note>
+  Self-hosted servers with speckle-converters 2026.9.4 or earlier import an IFC without the units of
+  its properties, its grid axis names, and the scale of its map position. Your server administrator
+  can tell you the version.
+</Note>
 
 ### Rhino (3DM)
 
