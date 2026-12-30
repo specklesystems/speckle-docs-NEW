@@ -16,28 +16,28 @@ The old path is **PAT → bootstrap → `Receive2` → `Flatten`**. The 2026.9 p
 
 ## What changes for a script
 
-| Concern                 | Before 2026.9                              | 2026.9                                                                                                     |
-| ----------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| Packages                | `Speckle.Sdk` plus `Speckle.Objects`       | One `Speckle.Sdk` package (`2026.9.0-beta.7`). `Speckle.Objects` is a type-forwarding shell you can remove |
-| Load a version          | `Receive2` with `version.referencedObject` | `Receive3` with a model URL, or project, model, and version ids. Returns `Speckle.Sdk.Bundles.Model`       |
-| Filter and count        | `Flatten()` then `DataObject.properties`   | `model.Objects`, `ObjectsWith`, and `GetString` / `GetDouble`                                              |
-| Nested property walk    | `properties["x"]` then `["y"]`             | Dotted path (`GetString("x.y")`) or `PropertyView.Under`                                                   |
-| Level, material, groups | Unpack proxy `objects` lists               | Accessors on `ModelObject` (`Level`, `Material`, `Collection`, `Host`)                                     |
-| Publish from a script   | `Send2` then `Version.Create`              | `Send3` with a `BundleBuilder`. The version appears when the server finishes processing                    |
-| Transports              | `Send` / `Receive` with `ITransport`       | Object-graph versions only. Transport `Receive` throws on a 2026.9 bundle reference                        |
+| Concern                 | Before 2026.9                              | 2026.9                                                                                                    |
+| ----------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Packages                | `Speckle.Sdk` plus `Speckle.Objects`       | One `Speckle.Sdk` package, 2026.9.0 or later. `Speckle.Objects` is a type-forwarding shell you can remove |
+| Load a version          | `Receive2` with `version.referencedObject` | `Receive3` with a model URL, or project, model, and version ids. Returns `Speckle.Sdk.Bundles.Model`      |
+| Filter and count        | `Flatten()` then `DataObject.properties`   | `model.Objects`, `ObjectsWith`, and `GetString` / `GetDouble`                                             |
+| Nested property walk    | `properties["x"]` then `["y"]`             | Dotted path (`GetString("x.y")`) or `PropertyView.Under`                                                  |
+| Level, material, groups | Unpack proxy `objects` lists               | Accessors on `ModelObject` (`Level`, `Material`, `Collection`, `Host`)                                    |
+| Publish from a script   | `Send2` then `Version.Create`              | `Send3` with a `BundleBuilder`. The version appears when the server finishes processing                   |
+| Transports              | `Send` / `Receive` with `ITransport`       | Object-graph versions only. Transport `Receive` throws on a 2026.9 bundle reference                       |
 
 ## Update packages
 
-Update every Speckle NuGet reference to the same 2026.9 version, then remove `Speckle.Objects`. **2026.9.0-beta.7** is the current 2026.9 build on NuGet; a plain `dotnet add package Speckle.Sdk` still installs 2026.8, which has no `Receive3`. A later stable **2026.9.0** replaces the beta pin; the calls on this page do not change.
+Update every Speckle NuGet reference to the same version, **2026.9.0** or later, then remove `Speckle.Objects`. This command updates Speckle.Sdk to the current release:
 
 ```bash
-dotnet add package Speckle.Sdk --version 2026.9.0-beta.7
+dotnet add package Speckle.Sdk
 ```
 
-The command writes this reference into your project file:
+It writes that version into your project file, for example:
 
 ```xml
-<PackageReference Include="Speckle.Sdk" Version="2026.9.0-beta.7" />
+<PackageReference Include="Speckle.Sdk" Version="2026.9.1" />
 ```
 
 Then delete the `Speckle.Objects` package reference. Namespaces stay `Speckle.Objects.*`, so your `using` lines do not change.
@@ -237,10 +237,10 @@ var version = await SpeckleBootstrap.Operations.WaitForVersion(account, sent);
 
 <AccordionGroup>
   <Accordion title="Can I keep my Receive2 script as it is?">
-    No, not any longer. Update Speckle.Sdk to **2026.9.0-beta.7** and load versions with `Receive3`.
-    Older Speckle.Sdk builds get a 404 on versions from a 2026.9 connector, and Speckle does not
-    guarantee they keep working against current servers. Keep `Receive2` only to read versions
-    published before 2026.9 that have no bundle.
+    No, not any longer. Update Speckle.Sdk to **2026.9.0** or later and load versions with
+    `Receive3`. Older Speckle.Sdk builds get a 404 on versions from a 2026.9 connector, and Speckle
+    does not guarantee they keep working against current servers. Keep `Receive2` only to read
+    versions published before 2026.9 that have no bundle.
   </Accordion>
   <Accordion title="Why does Receive3 return Model instead of Base?">
     `Model` is the bundle itself: objects, path-keyed properties, and relation accessors, with
