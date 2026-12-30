@@ -89,16 +89,12 @@ Use a typed subclass when you control the shape and want compile-time safety; us
 ## Complete Example
 
 ```csharp Complete example lines icon="/images/developers/sdks/csharp.svg" expandable
+using Microsoft.Extensions.DependencyInjection;
+using Speckle.Sdk;
 using Speckle.Sdk.Models;
 
-public class Room : Base
-{
-    public required string name { get; set; }
-    public double area { get; set; }
-
-    [DetachProperty]
-    public List<Base>? elements { get; set; }
-}
+// Register the assembly that holds your own Base types
+new ServiceCollection().AddSpeckleSdk(new Application("My App", "my-app"), "1.0.0", typeof(Room).Assembly);
 
 var room = new Room { name = "Conference Room A", area = 32.5 };
 room["material"] = "Concrete";
@@ -116,6 +112,16 @@ for (var i = 0; i < 3; i++)
 foreach (var (key, value) in room.GetMembers())
 {
     Console.WriteLine($"{key}: {value}");
+}
+
+[SpeckleType("MyCompany.Room")]
+public class Room : Base
+{
+    public required string name { get; set; }
+    public double area { get; set; }
+
+    [DetachProperty]
+    public List<Base>? elements { get; set; }
 }
 ```
 
