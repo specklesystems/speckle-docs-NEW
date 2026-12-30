@@ -115,12 +115,11 @@ Do not add `category` or `loads` as dumb inputs — those values are **derived**
 
 ## Install packages and minimal bootstrap
 
-Install NuGet packages from the C# Script editor (**box icon** > **Specify Package(s)**). Copy the `#r` lines from the [Speckle.Sdk](https://www.nuget.org/packages/Speckle.Sdk) and [Speckle.Objects](https://www.nuget.org/packages/Speckle.Objects) **Script & Interactive** tabs (version numbers will match the latest release):
+Install NuGet packages from the C# Script editor (**box icon** > **Specify Package(s)**). Copy the `#r` line from the [Speckle.Sdk](https://www.nuget.org/packages/Speckle.Sdk) **Script & Interactive** tab (the version number will match the latest release). The package includes the geometry types in the `Speckle.Objects` namespaces:
 
 ```csharp NuGet references lines icon="/images/developers/sdks/csharp.svg"
 // Grasshopper C# Script — NuGet references
 #r "nuget: Speckle.Sdk, 2026.9.1"
-#r "nuget: Speckle.Objects, 2026.9.1"
 ```
 
 Paste a minimal bootstrap once per script. It registers the object model and gives you traversal helpers plus optional `Serialize` — **no account or `IClientFactory` required** for the main exercise:
@@ -173,7 +172,6 @@ On large lists, cache the `summary` string in a script field and only rebuild it
 ```csharp Complete example lines icon="/images/developers/sdks/csharp.svg" expandable
 // Grasshopper C# Script — structural layout enrichment
 #r "nuget: Speckle.Sdk, 2026.9.1"
-#r "nuget: Speckle.Objects, 2026.9.1"
 
 using System;
 using System.Collections.Generic;
@@ -189,6 +187,8 @@ using Speckle.Sdk.Common;
 using Speckle.Sdk.Models;
 using Speckle.Sdk.Models.Collections;
 using Speckle.Sdk.Models.Extensions;
+using Line = Rhino.Geometry.Line;
+using Point = Speckle.Objects.Geometry.Point;
 
 static class SpeckleBootstrap
 {
@@ -359,9 +359,10 @@ You now have a **publish-ready data model in memory**. Success means a correct `
 var link = new DataObject
 {
     name = "Brace",
+    properties = new Dictionary<string, object?>(),
     displayValue = new List<Base>
     {
-        new Line
+        new Speckle.Objects.Geometry.Line
         {
             start = new Point(a.X, a.Y, a.Z, Units.Meters),
             end = new Point(b.X, b.Y, b.Z, Units.Meters),
@@ -392,7 +393,7 @@ Production connector code lives in [speckle-sharp-connectors](https://github.com
 | `properties` on wrong layer                     | Use `DataObject.properties` for BIM-like fields                                                              |
 | Treating SDK as a Publish replacement           | Transport = connector or appendix                                                                            |
 | Deconstruct vs `Traverse`                       | Deconstruct = one wire; SDK = whole graph                                                                    |
-| v2 `Speckle.Core`                               | v3 only — `Speckle.Sdk` + `Speckle.Objects`                                                                  |
+| v2 `Speckle.Core`                               | v3 only: `Speckle.Sdk`                                                                                       |
 
 ## Next Steps
 
